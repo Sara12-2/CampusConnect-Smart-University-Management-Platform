@@ -42,14 +42,24 @@ export default function ReportLostFoundPage() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.detail || "Failed to submit report.");
+        const data: unknown = await res.json().catch(() => ({}));
+        let msg = "Failed to submit report.";
+        if (
+          data &&
+          typeof data === "object" &&
+          "detail" in data &&
+          typeof (data as { detail: unknown }).detail === "string"
+        ) {
+          msg = (data as { detail: string }).detail;
+        }
+        throw new Error(msg);
       }
 
       router.push("/student/lost-found");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Something went wrong.";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -104,7 +114,9 @@ export default function ReportLostFoundPage() {
               </label>
               <textarea
                 value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, description: e.target.value })
+                }
                 rows={5}
                 placeholder="Describe the item (color, brand, distinguishing features)"
                 required
@@ -135,7 +147,9 @@ export default function ReportLostFoundPage() {
                 <input
                   type="text"
                   value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, location: e.target.value })
+                  }
                   placeholder="e.g., Library, Cafeteria"
                   required
                   disabled={loading}
@@ -150,7 +164,11 @@ export default function ReportLostFoundPage() {
                 disabled={loading}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#227736] text-white text-sm font-bold hover:bg-[#1c6430] shadow-md shadow-[#227736]/25 transition-all disabled:opacity-60"
               >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : <Package size={16} />}
+                {loading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Package size={16} />
+                )}
                 {loading ? "Submitting..." : "Submit Report"}
               </button>
               <button
