@@ -1,3 +1,4 @@
+// app/api/chat/test/route.ts
 import { NextResponse } from "next/server";
 
 const BACKEND_URL =
@@ -15,28 +16,23 @@ export async function GET() {
     clearTimeout(timeoutId);
 
     if (res.ok) {
-      const data = await res.json();
-      return NextResponse.json({
-        ...data,
-        backendOnline: true,
-      });
+      const data: unknown = await res.json();
+      return NextResponse.json({ ...(data as object), backendOnline: true });
     }
 
     return NextResponse.json(
-      {
-        connected: false,
-        backendOnline: false,
-        error: `Backend responded with status ${res.status}`,
-      },
+      { connected: false, backendOnline: false, error: `Status ${res.status}` },
       { status: res.status }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
       {
         connected: false,
         backendOnline: false,
-        error:
-          "Backend is offline. Start the FastAPI server at " + BACKEND_URL,
+        error: "Backend is offline. Start the FastAPI server at " + BACKEND_URL,
+        detail: message,
       },
       { status: 503 }
     );
