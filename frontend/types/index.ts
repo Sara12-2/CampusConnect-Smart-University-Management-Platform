@@ -1,84 +1,74 @@
-// ============================================================
-// User
-// ============================================================
-export type Role = "student" | "staff" | "admin";
+// types/index.ts
 
+/* ============================================================
+   USER
+   ============================================================ */
 export interface User {
-  id: number;              // ✅ backend int
+  id: number;
   name: string;
   email: string;
-  role: Role;
-  department?: string | null;
-  semester?: number | null;
-  avatar?: string | null;
-  is_active: boolean;      // ✅ backend field
+  role: "student" | "admin";
+  department?: string;
+  semester?: number;
+  avatar?: string;
 }
 
-// ============================================================
-// Notice
-// ============================================================
+/* ============================================================
+   NOTICE
+   ============================================================ */
 export interface Notice {
   id: number;
   title: string;
   content: string;
-  summary?: string | null;
+  summary?: string;
   department: string;
   semester?: number | null;
   pinned: boolean;
   deadline?: string | null;
   createdAt: string;
   author: string;
-  category: "exam" | "event" | "fee" | "general" | "urgent";
-  priority?: "normal" | "high";
+  category: string;
+  priority?: string;
 }
 
-// ============================================================
-// Notification
-// ============================================================
+/* ============================================================
+   NOTIFICATION
+   ============================================================ */
 export interface Notification {
   id: number;
   title: string;
   message: string;
-  isRead: boolean;         // ✅ backend field name
-  link?: string | null;    // ✅ backend field
-  userId: number;          // ✅ backend field
+  type: string;
+  read: boolean;
+  isRead?: boolean;
   createdAt: string;
 }
 
-// ============================================================
-// Complaint
-// ============================================================
-export type ComplaintStatus =
-  | "submitted"
-  | "assigned"
-  | "in-progress"
-  | "resolved";
-
-export type ComplaintCategory =
-  | "classroom"
-  | "lab"
-  | "electricity"
-  | "wifi"
-  | "furniture"
-  | "other";
+/* ============================================================
+   COMPLAINT
+   ============================================================ */
+// ✅ "rejected" add kar diya hai taake status comparison error khatam ho
+export type ComplaintStatus = "submitted" | "assigned" | "in-progress" | "resolved" | "rejected";
 
 export interface Complaint {
   id: number;
   title: string;
   description: string;
-  category: ComplaintCategory;
+  category: string;
   status: ComplaintStatus;
+  priority?: string; // ✅ Priority add ki hai taake error na aaye
   images: string[];
   studentId: number;
   studentName: string;
   assignedTo?: string | null;
   createdAt: string;
   updatedAt: string;
+  location?: string;
 }
 
-// ============================================================
-// Lost & Found
-// ============================================================
+/* ============================================================
+   LOST & FOUND
+   ============================================================ */
 export type ItemType = "lost" | "found";
 export type ItemStatus = "open" | "claimed" | "returned";
 
@@ -87,66 +77,44 @@ export interface LostFoundItem {
   type: ItemType;
   title: string;
   description: string;
-  location?: string | null;
-  imageUrl?: string | null;    // ✅ backend field
+  location: string;
+  date: string;
+  images: string[];
+  image_url?: string | null;
+  reportedBy: number;
+  reporterId?: number;
+  reporterName: string;
   status: ItemStatus;
-  reporterId: number;          // ✅ backend field name
   createdAt: string;
+  category?: string; // ✅ Yeh category add ki hai taake Lost & Found page par error na aaye
 }
 
-// ============================================================
-// Claim
-// ============================================================
+/* ============================================================
+   CLAIM
+   ============================================================ */
 export type ClaimStatus = "pending" | "approved" | "rejected";
 
 export interface Claim {
   id: number;
   itemId: number;
   claimantId: number;
-  message: string;             // ✅ backend field (was "proof")
+  claimantName?: string;
+  message?: string;
+  proof?: string;
   status: ClaimStatus;
   createdAt: string;
 }
 
-// ============================================================
-// Auth
-// ============================================================
-export interface LoginRequest {
-  email: string;
-  password: string;
-  role?: Role;
-}
-
-export interface RegisterRequest {
+/* ============================================================
+   STAFF
+   ============================================================ */
+export interface Staff {
+  id: number;
   name: string;
   email: string;
-  password: string;
+  role: string;
   department?: string;
-  semester?: number;
-}
-
-export interface TokenResponse {
-  access_token: string;
-  token_type: string;
-  user: User;
-}
-
-// ============================================================
-// Chat
-// ============================================================
-export interface ChatHistoryItem {
-  role: "user" | "assistant" | "bot";
-  content: string;
-}
-
-export interface ChatRequest {
-  message: string;
-  use_rag?: boolean;
-  history?: ChatHistoryItem[];
-}
-
-export interface ChatResponse {
-  reply: string;
-  sources: string[];
-  mode: string;
+  phone?: string;
+  status?: "active" | "inactive";
+  createdAt?: string;
 }
