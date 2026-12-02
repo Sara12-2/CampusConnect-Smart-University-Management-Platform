@@ -1,22 +1,28 @@
+// components/complaints/ComplaintCard.tsx
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Calendar, User, MessageSquare, ArrowRight, Wrench, Zap,
-  Wifi, Armchair, DoorOpen, Tag, AlertCircle, Clock,
-  CheckCircle2, CircleDot, Inbox,
+  Calendar,
+  User,
+  ArrowRight,
+  Wrench,
+  Zap,
+  Wifi,
+  Armchair,
+  DoorOpen,
+  Tag,
+  Clock,
+  CheckCircle2,
+  CircleDot,
 } from "lucide-react";
-import Badge from "@/components/ui/Badge";
 import { cn, formatDate } from "@/lib/utils";
 import type { Complaint } from "@/types";
 
-/* ============================================================
-   CATEGORY CONFIG — icons instead of emojis
-   ============================================================ */
-const categoryConfig: Record<string, {
-  icon: typeof Wrench;
-  label: string;
-}> = {
+const categoryConfig: Record<
+  string,
+  { icon: typeof Wrench; label: string }
+> = {
   classroom: { icon: DoorOpen, label: "Classroom" },
   lab: { icon: Wrench, label: "Computer Lab" },
   electricity: { icon: Zap, label: "Electricity" },
@@ -25,16 +31,16 @@ const categoryConfig: Record<string, {
   other: { icon: Tag, label: "Other" },
 };
 
-/* ============================================================
-   STATUS CONFIG — icon + colors
-   ============================================================ */
-const statusConfig: Record<string, {
-  icon: typeof Clock;
-  bg: string;
-  text: string;
-  border: string;
-  bar: string;
-}> = {
+const statusConfig: Record<
+  string,
+  {
+    icon: typeof Clock;
+    bg: string;
+    text: string;
+    border: string;
+    bar: string;
+  }
+> = {
   submitted: {
     icon: CircleDot,
     bg: "bg-[#f8faf9]",
@@ -89,7 +95,11 @@ export default function ComplaintCard({
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      transition={{
+        duration: 0.5,
+        delay: index * 0.05,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       whileHover={{ y: -5 }}
       className={cn(
         "group relative bg-white rounded-2xl border border-[#e2ebe6] overflow-hidden",
@@ -98,7 +108,6 @@ export default function ComplaintCard({
         compact ? "p-4" : "p-5"
       )}
     >
-      {/* ---------- Left accent bar (status color) ---------- */}
       <span
         className={cn(
           "absolute left-0 top-3 bottom-3 w-1 rounded-r-full",
@@ -106,7 +115,6 @@ export default function ComplaintCard({
         )}
       />
 
-      {/* ---------- Corner accent (hover) ---------- */}
       <div
         className={cn(
           "absolute top-0 right-0 w-20 h-20 rounded-bl-full",
@@ -120,49 +128,40 @@ export default function ComplaintCard({
       />
 
       <div className="relative pl-2">
-        {/* ============ TOP ROW — Badges ============ */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Status badge */}
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full",
                 "text-[10px] font-bold uppercase tracking-wider border",
-                cfg.bg, cfg.text, cfg.border
+                cfg.bg,
+                cfg.text,
+                cfg.border
               )}
             >
               <StatusIcon size={11} strokeWidth={2.5} />
               {complaint.status.replace("-", " ")}
             </span>
 
-            {/* Category badge */}
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 
-              rounded-full text-[10px] font-bold uppercase tracking-wider 
-              bg-white text-[#5a6e63] border border-[#e2ebe6]
-              group-hover:border-[#E67E22]/30 transition-colors duration-300">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#5a6e63] border border-[#e2ebe6] group-hover:border-[#E67E22]/30 transition-colors duration-300">
               <CategoryIcon size={11} strokeWidth={2.5} />
               {catCfg.label}
             </span>
           </div>
         </div>
 
-        {/* ============ TITLE ============ */}
-        <h3 className="font-bold text-[#0f1d17] line-clamp-2 leading-snug
-          group-hover:text-[#227736] transition-colors duration-300">
+        <h3 className="font-bold text-[#0f1d17] line-clamp-2 leading-snug group-hover:text-[#227736] transition-colors duration-300">
           {complaint.title}
         </h3>
 
-        {/* ============ DESCRIPTION ============ */}
         {!compact && (
           <p className="text-sm text-[#5a6e63] line-clamp-2 mt-2 leading-relaxed">
             {complaint.description}
           </p>
         )}
 
-        {/* ============ ASSIGNED TO ============ */}
         {complaint.assignedTo && (
-          <div className="mt-3 p-2.5 rounded-lg bg-[#eaf6ee] border border-[#c8e6d1]
-            flex items-center gap-2">
+          <div className="mt-3 p-2.5 rounded-lg bg-[#eaf6ee] border border-[#c8e6d1] flex items-center gap-2">
             <div className="w-6 h-6 rounded-md bg-[#227736] flex items-center justify-center shrink-0">
               <Wrench size={11} className="text-white" strokeWidth={2.5} />
             </div>
@@ -175,11 +174,7 @@ export default function ComplaintCard({
           </div>
         )}
 
-        {/* ============ META ROW ============ */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-4 pt-3.5 
-          border-t border-[#e2ebe6]">
-
-          {/* Student */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-4 pt-3.5 border-t border-[#e2ebe6]">
           <div className="flex items-center gap-1.5">
             <div className="w-5 h-5 rounded-md bg-[#f8faf9] flex items-center justify-center">
               <User size={10} className="text-[#227736]" strokeWidth={2.5} />
@@ -189,7 +184,6 @@ export default function ComplaintCard({
             </span>
           </div>
 
-          {/* Date */}
           <div className="flex items-center gap-1.5">
             <div className="w-5 h-5 rounded-md bg-[#f8faf9] flex items-center justify-center">
               <Calendar size={10} className="text-[#227736]" strokeWidth={2.5} />
@@ -199,13 +193,8 @@ export default function ComplaintCard({
             </span>
           </div>
 
-          {/* View link */}
-          {!compact && href !== null && (
-            <motion.span
-              className="ml-auto flex items-center gap-1 text-[11px] font-bold 
-                text-[#227736] opacity-0 group-hover:opacity-100 
-                group-hover:translate-x-0.5 transition-all duration-300"
-            >
+          {!compact && href !== undefined && (
+            <motion.span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-[#227736] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-300">
               View
               <ArrowRight size={11} strokeWidth={2.5} />
             </motion.span>

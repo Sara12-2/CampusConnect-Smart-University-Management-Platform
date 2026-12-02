@@ -1,10 +1,16 @@
+// components/complaints/ComplaintForm.tsx
 "use client";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Send, CheckCircle2, AlertCircle, DoorOpen, Wrench, Zap,
-  Wifi, Armchair, Tag, MapPin, FileText, Loader2, Sparkles,
-  ShieldCheck, Clock,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  MapPin,
+  Loader2,
+  Sparkles,
+  ShieldCheck,
+  Clock,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -22,7 +28,9 @@ interface FormState {
 
 interface Props {
   initial?: Complaint;
-  onSubmit?: (data: FormState & { image?: File | null }) => void;
+  onSubmit?: (
+    data: FormState & { image?: File | null }
+  ) => Promise<void> | void;
   onCancel?: () => void;
   submitLabel?: string;
 }
@@ -34,9 +42,6 @@ const empty: FormState = {
   location: "",
 };
 
-/* ============================================================
-   CATEGORY OPTIONS — icons (no emojis)
-   ============================================================ */
 const categoryOptions = [
   { value: "classroom", label: "Classroom" },
   { value: "lab", label: "Computer Lab" },
@@ -82,29 +87,30 @@ export default function ComplaintForm({
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = (ev: React.FormEvent) => {
+  const handleSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
 
     setLoading(true);
-    setTimeout(() => {
-      onSubmit?.({ ...form, image });
-      setLoading(false);
+    try {
+      await onSubmit?.({ ...form, image });
       setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        if (!initial) {
-          setForm(empty);
-          setImage(null);
-        }
-      }, 2200);
-    }, 700);
+      if (!initial) {
+        setForm(empty);
+        setImage(null);
+      }
+      setTimeout(() => setSubmitted(false), 2200);
+    } catch (err) {
+      setErrors({
+        form: err instanceof Error ? err.message : "Submission failed.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-
-      {/* ==================== SUCCESS MESSAGE ==================== */}
       <AnimatePresence>
         {submitted && (
           <motion.div
@@ -113,14 +119,12 @@ export default function ComplaintForm({
             exit={{ opacity: 0, y: -8, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="flex items-center gap-3 p-4 rounded-xl 
-              bg-[#eaf6ee] border-2 border-[#c8e6d1]">
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-[#eaf6ee] border-2 border-[#c8e6d1]">
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 300 }}
-                className="w-9 h-9 rounded-xl bg-[#227736] 
-                  flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-xl bg-[#227736] flex items-center justify-center shrink-0"
               >
                 <CheckCircle2 size={18} className="text-white" />
               </motion.div>
@@ -139,7 +143,13 @@ export default function ComplaintForm({
         )}
       </AnimatePresence>
 
-      {/* ==================== TITLE ==================== */}
+      {errors.form && (
+        <p className="flex items-center gap-1 text-xs text-[#dc3545] font-medium">
+          <AlertCircle size={11} strokeWidth={2.5} />
+          {errors.form}
+        </p>
+      )}
+
       <Input
         label="Complaint Title"
         placeholder="e.g., Wi-Fi not working in Lab 3"
@@ -149,7 +159,6 @@ export default function ComplaintForm({
         required
       />
 
-      {/* ==================== CATEGORY + LOCATION ==================== */}
       <div className="grid md:grid-cols-2 gap-4">
         <Select
           label="Category"
@@ -166,7 +175,6 @@ export default function ComplaintForm({
         />
       </div>
 
-      {/* ==================== DESCRIPTION ==================== */}
       <Textarea
         label="Description"
         rows={5}
@@ -177,36 +185,23 @@ export default function ComplaintForm({
         required
       />
 
-      {/* ==================== FILE UPLOAD ==================== */}
       <div>
-        <label className="block text-sm font-bold text-[#0f1d17] mb-2 
-          flex items-center gap-1.5">
+        <label className="block text-sm font-bold text-[#0f1d17] mb-2 flex items-center gap-1.5">
           <span className="w-1 h-1 rounded-full bg-[#E67E22]" />
           Evidence Image (optional)
         </label>
-        <FileUpload
-          onFileSelect={setImage}
-          accept="image/*"
-        />
+        <FileUpload onFileSelect={setImage} accept="image/*" />
       </div>
 
-      {/* ==================== INFO CARD ==================== */}
-      <div className="relative rounded-xl bg-[#f8faf9] border border-[#e2ebe6] 
-        p-4 overflow-hidden">
-        {/* Orange accent line */}
-        <span className="absolute left-0 top-0 bottom-0 w-0.5 
-          bg-gradient-to-b from-[#227736] to-[#E67E22]" />
+      <div className="relative rounded-xl bg-[#f8faf9] border border-[#e2ebe6] p-4 overflow-hidden">
+        <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-gradient-to-b from-[#227736] to-[#E67E22]" />
 
         <div className="flex items-start gap-3 pl-2">
-          <div className="w-8 h-8 rounded-lg bg-[#fdf2e3] 
-            border border-[#E67E22]/30 
-            flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#fdf2e3] border border-[#E67E22]/30 flex items-center justify-center shrink-0">
             <AlertCircle size={15} className="text-[#E67E22]" strokeWidth={2.2} />
           </div>
           <div>
-            <p className="text-xs font-bold text-[#0f1d17] mb-0.5">
-              Important
-            </p>
+            <p className="text-xs font-bold text-[#0f1d17] mb-0.5">Important</p>
             <p className="text-xs text-[#5a6e63] leading-relaxed">
               Accurate details help staff resolve the issue faster. You can
               track the complaint status in real-time after submission.
@@ -215,9 +210,7 @@ export default function ComplaintForm({
         </div>
       </div>
 
-      {/* ==================== TRUST ROW ==================== */}
-      <div className="flex flex-wrap items-center justify-center gap-4 
-        text-[10px] text-[#5a6e63] py-1">
+      <div className="flex flex-wrap items-center justify-center gap-4 text-[10px] text-[#5a6e63] py-1">
         <span className="flex items-center gap-1.5">
           <Clock size={10} className="text-[#227736]" />
           Avg response: 24h
@@ -234,7 +227,6 @@ export default function ComplaintForm({
         </span>
       </div>
 
-      {/* ==================== ACTIONS ==================== */}
       <div className="flex gap-3 pt-1">
         {onCancel && (
           <Button
@@ -254,18 +246,9 @@ export default function ComplaintForm({
           whileHover={{ y: -3, scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
           transition={{ type: "spring", stiffness: 400, damping: 20 }}
-          className="group relative flex-1 inline-flex items-center 
-            justify-center gap-2 px-6 py-3 rounded-xl 
-            bg-[#227736] text-white text-sm font-bold 
-            shadow-lg shadow-[#227736]/25 
-            hover:bg-[#1c6430] hover:shadow-xl hover:shadow-[#227736]/30
-            disabled:opacity-60 disabled:cursor-not-allowed
-            transition-all duration-300 overflow-hidden"
+          className="group relative flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#227736] text-white text-sm font-bold shadow-lg shadow-[#227736]/25 hover:bg-[#1c6430] hover:shadow-xl hover:shadow-[#227736]/30 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-300 overflow-hidden"
         >
-          {/* Shine sweep */}
-          <span className="absolute inset-0 -translate-x-full 
-            group-hover:translate-x-full transition-transform duration-700 
-            bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+          <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
           {loading ? (
             <>

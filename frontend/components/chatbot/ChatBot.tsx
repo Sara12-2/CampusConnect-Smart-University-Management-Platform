@@ -1,5 +1,6 @@
 "use client";
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -29,6 +30,61 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getFallbackReply } from "./mockReplies";
+
+/* ============================================================
+   WEB SPEECH API TYPES
+   ============================================================ */
+
+interface SpeechRecognitionResultAlternative {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechRecognitionResult {
+  [index: number]: SpeechRecognitionResultAlternative;
+  isFinal: boolean;
+  length: number;
+}
+
+interface SpeechRecognitionResultList {
+  [index: number]: SpeechRecognitionResult;
+  length: number;
+}
+
+interface SpeechRecognitionEvent extends Event {
+  results: SpeechRecognitionResultList;
+  resultIndex: number;
+}
+
+interface SpeechRecognitionErrorEvent extends Event {
+  error: string;
+  message: string;
+}
+
+interface SpeechRecognitionInstance extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+}
+
+interface SpeechRecognitionConstructor {
+  new (): SpeechRecognitionInstance;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
 
 /* ============================================================
    CUSTOM 3D ROBOT MASCOT
@@ -98,6 +154,7 @@ const BotMascot = ({ size = 160 }: { size?: number }) => {
    ============================================================ */
 const UniLogo = ({ size = 30, className = "" }: { size?: number; className?: string }) => {
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/logo.png"
       alt="University Logo"
@@ -107,6 +164,10 @@ const UniLogo = ({ size = 30, className = "" }: { size?: number; className?: str
     />
   );
 };
+
+/* ============================================================
+   TYPES
+   ============================================================ */
 
 interface Message {
   id: string;
@@ -124,6 +185,17 @@ interface ChatSession {
   updatedAt: string;
 }
 
+interface BackendStatusResponse {
+  backendOnline?: boolean;
+  groq_connected?: boolean;
+}
+
+interface ChatResponseData {
+  reply?: string;
+  sources?: string[];
+  mode?: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 const WELCOME_QUOTES = [
@@ -139,6 +211,10 @@ const SUGGESTION_CARDS = [
   { icon: Search, title: "Lost & Found", subtitle: "Claim lost property", prompt: "How do I claim a lost item?" },
   { icon: GraduationCap, title: "Scholarships", subtitle: "Criteria & deadlines", prompt: "Tell me about scholarship criteria and deadlines" },
 ];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
 
 function renderInline(text: string): React.ReactNode {
   if (!text) return "";
@@ -224,6 +300,10 @@ function isRomanUrduOrNonEnglish(text: string): boolean {
   return false;
 }
 
+/* ============================================================
+   MAIN COMPONENT
+   ============================================================ */
+
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
@@ -252,6 +332,20 @@ export default function ChatBot() {
   const [toast, setToast] = useState<{ message: string; type?: "success" | "info" } | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // ✅ FIX: ID counters via refs (pure, no Date.now in render)
+  const messageIdRef = useRef(0);
+  const sessionIdRef = useRef(0);
+
+  const nextMessageId = useCallback((prefix: string) => {
+    messageIdRef.current += 1;
+    return `${prefix}-${messageIdRef.current}`;
+  }, []);
+
+  const nextSessionId = useCallback(() => {
+    sessionIdRef.current += 1;
+    return `sess-${sessionIdRef.current}`;
+  }, []);
+
   const showToast = useCallback((message: string, type: "success" | "info" = "success") => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
@@ -260,7 +354,7 @@ export default function ChatBot() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasCheckedRef = useRef(false);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const voiceTranscriptRef = useRef<string>("");
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -268,7 +362,7 @@ export default function ChatBot() {
     try {
       const res = await fetch("/api/chat/status", { method: "GET", cache: "no-store" });
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as BackendStatusResponse;
         setBackendOnline(data.backendOnline === true || data.groq_connected === true);
       } else {
         setBackendOnline(false);
@@ -283,13 +377,17 @@ export default function ChatBot() {
       const saved = localStorage.getItem("campusconnect_chat_sessions");
       if (saved) {
         const parsed = JSON.parse(saved) as ChatSession[];
-        if (Array.isArray(parsed) && parsed.length > 0) setSessions(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setSessions(parsed);
+        }
       }
     } catch { }
   }, []);
 
   useEffect(() => {
     if (messages.length === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSessions((prev) => {
       const existingIdx = prev.findIndex((s) => s.id === currentSessionId);
       let title = existingIdx >= 0 ? prev[existingIdx].title : "Academic Chat";
@@ -312,23 +410,32 @@ export default function ChatBot() {
   useEffect(() => {
     if (open && !hasCheckedRef.current) {
       hasCheckedRef.current = true;
-      checkBackendOnce();
+      void checkBackendOnce();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setWelcomeQuoteIdx(Math.floor(Math.random() * WELCOME_QUOTES.length));
-    } else {
+    } else if (!open) {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setSpeakingId(null);
       }
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       if (recognitionRef.current) {
         try { recognitionRef.current.abort(); } catch { }
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsVoiceTalking(false);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setVoiceSpokenText("");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowMenu(false);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowHelp(false);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowHistory(false);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditingSessionId(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSessionMenuId(null);
     }
   }, [open, checkBackendOnce]);
@@ -354,9 +461,12 @@ export default function ChatBot() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
-  const now = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const now = useCallback(
+    () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    []
+  );
 
-  function getBestEnglishVoice(): SpeechSynthesisVoice | null {
+  const getBestEnglishVoice = (): SpeechSynthesisVoice | null => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
     const voices = window.speechSynthesis.getVoices();
     if (!voices || voices.length === 0) return null;
@@ -370,7 +480,7 @@ export default function ChatBot() {
     const cleanEnglish = voices.find((v) => v.lang.startsWith("en") && !v.name.toLowerCase().includes("david") && !v.name.toLowerCase().includes("mark") && !v.name.toLowerCase().includes("desktop"));
     if (cleanEnglish) return cleanEnglish;
     return voices.find((v) => v.lang.startsWith("en")) || null;
-  }
+  };
 
   const toggleSpeech = (text: string, msgId: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -398,7 +508,8 @@ export default function ChatBot() {
 
   const startVoiceTalk = () => {
     if (typeof window === "undefined") return;
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       alert("Voice talk is not supported in this browser. Please open in Chrome, Edge, or Safari.");
       return;
@@ -424,9 +535,11 @@ export default function ChatBot() {
       voiceTranscriptRef.current = "";
       setVoiceSpokenText("");
       recognition.onstart = () => setIsVoiceTalking(true);
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
         let transcript = "";
-        for (let i = 0; i < event.results.length; ++i) transcript += event.results[i][0].transcript;
+        for (let i = 0; i < event.results.length; ++i) {
+          transcript += event.results[i][0].transcript;
+        }
         const text = transcript.trim();
         voiceTranscriptRef.current = text;
         setVoiceSpokenText(text);
@@ -437,7 +550,7 @@ export default function ChatBot() {
           }
         }, 1500);
       };
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
         console.warn("Voice talk error:", event.error);
         if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         setIsVoiceTalking(false);
@@ -450,11 +563,11 @@ export default function ChatBot() {
         const query = voiceTranscriptRef.current.trim();
         voiceTranscriptRef.current = "";
         setVoiceSpokenText("");
-        if (query) handleSend(query, true);
+        if (query) void handleSend(query, true);
       };
       recognitionRef.current = recognition;
       recognition.start();
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Voice talk start failed:", err);
       setIsVoiceTalking(false);
     }
@@ -462,8 +575,9 @@ export default function ChatBot() {
 
   const copyToClipboard = async (text: string, msgId: string) => {
     try {
-      if (navigator?.clipboard?.writeText) await navigator.clipboard.writeText(text);
-      else {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
         const textArea = document.createElement("textarea");
         textArea.value = text;
         document.body.appendChild(textArea);
@@ -473,7 +587,9 @@ export default function ChatBot() {
       }
       setCopiedId(msgId);
       setTimeout(() => setCopiedId(null), 2000);
-    } catch (err) { console.warn("Failed to copy:", err); }
+    } catch (err: unknown) {
+      console.warn("Failed to copy:", err);
+    }
   };
 
   const handleFeedback = (msgId: string, type: "helpful" | "not_helpful") => {
@@ -504,7 +620,7 @@ export default function ChatBot() {
     setIsVoiceTalking(false);
     setVoiceSpokenText("");
     setMessages([]);
-    setCurrentSessionId(`sess-${Date.now()}`);
+    setCurrentSessionId(nextSessionId());
     setWelcomeQuoteIdx((prev) => (prev + 1) % WELCOME_QUOTES.length);
     setShowHistory(false);
     setShowMenu(false);
@@ -551,7 +667,7 @@ export default function ChatBot() {
     });
     if (currentSessionId === sessionId) {
       setMessages([]);
-      setCurrentSessionId(`sess-${Date.now()}`);
+      setCurrentSessionId(nextSessionId());
     }
     setSessionMenuId(null);
     showToast("Chat deleted successfully", "info");
@@ -578,7 +694,7 @@ export default function ChatBot() {
       window.speechSynthesis.cancel();
       setSpeakingId(null);
     }
-    const userMsg: Message = { id: `u-${Date.now()}`, role: "user", content, time: now() };
+    const userMsg: Message = { id: nextMessageId("u"), role: "user", content, time: now() };
     setMessages((m) => [...m, userMsg]);
     setInput("");
     setTyping(true);
@@ -586,7 +702,7 @@ export default function ChatBot() {
     if (isRomanUrduOrNonEnglish(content)) {
       setTimeout(() => {
         const botMsg: Message = {
-          id: `b-${Date.now()}`,
+          id: nextMessageId("b"),
           role: "bot",
           content: "Please ask your question in English. CampusConnect Assistant only accepts inquiries in English.",
           time: now(),
@@ -621,7 +737,7 @@ export default function ChatBot() {
           signal: controller.signal,
         });
         if (response.ok) {
-          const data = await response.json();
+          const data = (await response.json()) as ChatResponseData;
           reply = data.reply || "";
           sources = Array.isArray(data.sources) ? data.sources : [];
           mode = data.mode || "rag";
@@ -642,7 +758,7 @@ export default function ChatBot() {
             signal: controller.signal,
           });
           if (nextRes.ok) {
-            const nextData = await nextRes.json();
+            const nextData = (await nextRes.json()) as ChatResponseData;
             reply = nextData.reply || "";
             sources = Array.isArray(nextData.sources) ? nextData.sources : [];
             mode = "verified";
@@ -655,7 +771,6 @@ export default function ChatBot() {
         mode = "local";
       }
 
-      // ✅ FIX: Remove the "[Notice: ...]" text from the top of the reply
       reply = reply.replace(/\[.*?\]:/g, "").trim();
 
       const cleanSources = sources.filter((s: string) => {
@@ -663,15 +778,23 @@ export default function ChatBot() {
         return !lower.includes("gemini") && !lower.includes("google") && !lower.includes("groq") && !lower.includes("llama") && !lower.includes("backend rag") && !lower.includes("flash");
       });
 
-      const botMsg: Message = { id: `b-${Date.now()}`, role: "bot", content: reply, time: now(), sources: cleanSources.slice(0, 2), mode };
+      const botMsg: Message = {
+        id: nextMessageId("b"),
+        role: "bot",
+        content: reply,
+        time: now(),
+        sources: cleanSources.slice(0, 2),
+        mode,
+      };
       setMessages((m) => [...m, botMsg]);
 
       if ((autoSpeak || soundOn) && reply) toggleSpeech(reply, botMsg.id);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Network error";
       const botMsg: Message = {
-        id: `b-${Date.now()}`,
+        id: nextMessageId("b"),
         role: "bot",
-        content: `Unable to reach assistant: ${err.message || "Network error"}. Please verify your connection.`,
+        content: `Unable to reach assistant: ${message}. Please verify your connection.`,
         time: now(),
         sources: [],
         mode: "error",
@@ -687,7 +810,7 @@ export default function ChatBot() {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      void handleSend();
     }
   };
 
@@ -733,6 +856,7 @@ export default function ChatBot() {
             }}
             className="w-[94vw] sm:w-[410px] rounded-3xl bg-white shadow-2xl border border-[#e2ebe6] flex flex-col overflow-hidden pointer-events-auto"
           >
+            {/* TOAST */}
             <AnimatePresence>
               {toast && (
                 <motion.div
@@ -748,6 +872,7 @@ export default function ChatBot() {
               )}
             </AnimatePresence>
 
+            {/* HISTORY */}
             <AnimatePresence>
               {showHistory && (
                 <motion.div
@@ -876,6 +1001,7 @@ export default function ChatBot() {
               )}
             </AnimatePresence>
 
+            {/* HELP */}
             <AnimatePresence>
               {showHelp && (
                 <motion.div
@@ -906,7 +1032,7 @@ export default function ChatBot() {
                     ].map((item, i) => (
                       <button
                         key={i}
-                        onClick={() => { setShowHelp(false); handleSend(item.prompt); }}
+                        onClick={() => { setShowHelp(false); void handleSend(item.prompt); }}
                         className="w-full text-left p-3 rounded-2xl border border-[#e2ebe6] hover:border-[#227736] hover:bg-emerald-50/70 hover:shadow-xs transition-all group"
                       >
                         <p className="font-bold text-[#0f1d17] group-hover:text-[#227736] transition-colors">{item.title}</p>
@@ -992,7 +1118,7 @@ export default function ChatBot() {
                           return (
                             <button
                               key={card.title}
-                              onClick={() => handleSend(card.prompt)}
+                              onClick={() => void handleSend(card.prompt)}
                               className="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-[#e2ebe6] hover:border-[#227736] hover:shadow-md hover:shadow-[#227736]/5 transition-all duration-200 group"
                             >
                               <div className="w-6 h-6 rounded-md bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-1.5 group-hover:bg-[#227736] group-hover:border-[#227736] transition-colors shrink-0">
@@ -1075,7 +1201,7 @@ export default function ChatBot() {
                                 {speakingId === msg.id ? <VolumeX size={11} className="text-[#227736] animate-pulse" /> : <Volume2 size={11} />}
                                 <span>{speakingId === msg.id ? "Stop" : "Speak"}</span>
                               </button>
-                              <button onClick={() => copyToClipboard(msg.content, msg.id)} className={cn("flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-emerald-50 hover:text-[#227736] transition-colors", copiedId === msg.id && "text-[#227736] font-semibold bg-emerald-50")} title="Copy to clipboard">
+                              <button onClick={() => void copyToClipboard(msg.content, msg.id)} className={cn("flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-emerald-50 hover:text-[#227736] transition-colors", copiedId === msg.id && "text-[#227736] font-semibold bg-emerald-50")} title="Copy to clipboard">
                                 {copiedId === msg.id ? <Check size={11} className="text-[#227736]" /> : <Copy size={11} />}
                                 <span>{copiedId === msg.id ? "Copied" : "Copy"}</span>
                               </button>
@@ -1153,7 +1279,7 @@ export default function ChatBot() {
                           <button type="button" onClick={startVoiceTalk} className="text-[10px] font-bold text-red-600 hover:text-red-800 px-2 py-0.5 rounded-lg bg-red-50 hover:bg-red-100 transition-colors">Cancel</button>
                         </div>
                         {voiceSpokenText ? (
-                          <p className="mt-1.5 text-xs text-[#0f1d17] font-semibold bg-white/90 p-2 rounded-xl border border-emerald-200 shadow-2xs">"{voiceSpokenText}"</p>
+                          <p className="mt-1.5 text-xs text-[#0f1d17] font-semibold bg-white/90 p-2 rounded-xl border border-emerald-200 shadow-2xs">&quot;{voiceSpokenText}&quot;</p>
                         ) : (
                           <p className="mt-1 text-[10px] text-[#5a6e63]">Silence will automatically send your message to the assistant.</p>
                         )}
@@ -1175,7 +1301,7 @@ export default function ChatBot() {
                       <button type="button" onClick={startVoiceTalk} className={cn("w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 active:scale-95 shadow-xs", isVoiceTalking ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300 shadow-md shadow-red-500/30" : "bg-[#eaf6ee] text-[#227736] hover:bg-[#d8eedf] border border-[#c8e6d1]")} title={isVoiceTalking ? "Voice Talk active: Click to stop" : "Voice Talk: Tap to speak"} aria-label="Voice talk">
                         {isVoiceTalking ? <MicOff size={16} /> : <Mic size={16} />}
                       </button>
-                      <button onClick={() => handleSend()} disabled={!input.trim() || typing} className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#227736] hover:bg-[#1c6430] text-white flex items-center justify-center shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0 active:scale-95" aria-label="Send message" title="Send message (Enter)">
+                      <button onClick={() => void handleSend()} disabled={!input.trim() || typing} className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#227736] hover:bg-[#1c6430] text-white flex items-center justify-center shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0 active:scale-95" aria-label="Send message" title="Send message (Enter)">
                         <Send size={16} />
                       </button>
                       <button onClick={() => setShowMenu((m) => !m)} className={cn("w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#E67E22] hover:bg-[#d35400] text-white flex items-center justify-center shadow-md shrink-0 transition-transform active:scale-95", showMenu && "ring-2 ring-orange-300 scale-105")} title="Menu" aria-label="More options">
