@@ -41,7 +41,7 @@ import type { Notice } from "@/types";
    ============================================================ */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-const API_TIMEOUT = 8000;
+const API_TIMEOUT = 5000; // 5s timeout for faster fallback
 
 /* ============================================================
    TYPES
@@ -61,6 +61,58 @@ interface HomeLostFound {
   location?: string;
   createdAt?: string;
 }
+
+/* ============================================================
+   ✅ FALLBACK MOCK DATA (Agar Backend Offline ho toh UI kharab na ho)
+   ============================================================ */
+
+const MOCK_NOTICES: Notice[] = [
+  {
+    id: 1,
+    title: "Mid-Term Examination Schedule Fall 2025",
+    content: "Exams start on 20th October. Original ID card and fee clearance mandatory.",
+    summary: "Exams begin 20 Oct 2025. Bring original ID card and fee clearance slip.",
+    category: "Exam",
+    priority: "high",
+    createdAt: new Date().toISOString(),
+    department: "CS",
+    author: "Admin",
+    pinned: true,
+  },
+  {
+    id: 2,
+    title: "Scholarship Applications Open",
+    content: "Merit-based scholarship applications are now open for all departments.",
+    summary: "CGPA 3.5+ eligible. Deadline 15 Oct 2025. Submit transcript and CNIC.",
+    category: "Fee",
+    createdAt: new Date().toISOString(),
+    department: "All",
+    author: "Admin",
+    pinned: false,
+  },
+  {
+    id: 3,
+    title: "Annual Sports Gala 2025",
+    content: "The Annual Sports Gala will be held from 5th to 10th November 2025.",
+    summary: "Sports Gala 5–10 Nov 2025. Register with sports dept for cricket, football.",
+    category: "Event",
+    createdAt: new Date().toISOString(),
+    department: "All",
+    author: "Admin",
+    pinned: false,
+  },
+];
+
+const MOCK_COMPLAINTS: HomeComplaint[] = [
+  { id: 1, title: "Wi-Fi not working in Lab 3", category: "wifi", status: "in-progress" },
+  { id: 2, title: "Broken chairs in Classroom 12", category: "furniture", status: "submitted" },
+  { id: 3, title: "Fan not working in Room 8", category: "electricity", status: "resolved" },
+];
+
+const MOCK_LOST_FOUND: HomeLostFound[] = [
+  { id: 1, title: "Black Wallet", type: "lost", location: "Cafeteria, Block B", createdAt: new Date().toISOString() },
+  { id: 2, title: "Blue Water Bottle", type: "found", location: "Library Hall", createdAt: new Date().toISOString() },
+];
 
 /* ============================================================
    STATIC DATA (Marketing / Demo)
@@ -88,26 +140,10 @@ const primaryFeatures = [
 ];
 
 const secondaryFeatures = [
-  {
-    icon: Sparkles,
-    title: "AI Summaries",
-    desc: "Auto-generated summaries for long notices.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Verified Claims",
-    desc: "Admin-verified for security.",
-  },
-  {
-    icon: Users,
-    title: "Role-Based Access",
-    desc: "Separate student and admin dashboards.",
-  },
-  {
-    icon: FileCheck,
-    title: "Track Everything",
-    desc: "Real-time status on all submissions.",
-  },
+  { icon: Sparkles, title: "AI Summaries", desc: "Auto-generated summaries for long notices." },
+  { icon: ShieldCheck, title: "Verified Claims", desc: "Admin-verified for security." },
+  { icon: Users, title: "Role-Based Access", desc: "Separate student and admin dashboards." },
+  { icon: FileCheck, title: "Track Everything", desc: "Real-time status on all submissions." },
 ];
 
 const productTabs = [
@@ -117,26 +153,10 @@ const productTabs = [
 ];
 
 const howItWorks = [
-  {
-    icon: GraduationCap,
-    title: "Register",
-    desc: "Sign up with your department and semester.",
-  },
-  {
-    icon: Bell,
-    title: "Discover",
-    desc: "Browse notices and updates relevant to you.",
-  },
-  {
-    icon: Send,
-    title: "Report",
-    desc: "Submit complaints or report lost items.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Track",
-    desc: "Follow every step through to resolution.",
-  },
+  { icon: GraduationCap, title: "Register", desc: "Sign up with your department and semester." },
+  { icon: Bell, title: "Discover", desc: "Browse notices and updates relevant to you." },
+  { icon: Send, title: "Report", desc: "Submit complaints or report lost items." },
+  { icon: CheckCircle2, title: "Track", desc: "Follow every step through to resolution." },
 ];
 
 const faqs = [
@@ -210,8 +230,7 @@ function NoticePreview() {
           </span>
         </div>
         <p className="text-[10px] text-[#5a6e63] leading-relaxed">
-          Exams begin 20 Oct 2025. Bring original ID card and fee clearance
-          slip.
+          Exams begin 20 Oct 2025. Bring original ID card and fee clearance slip.
         </p>
       </div>
     </div>
@@ -247,22 +266,14 @@ function ComplaintPreview() {
           <div key={i} className="flex items-center gap-2">
             <div
               className={`w-3 h-3 rounded-full flex items-center justify-center ${
-                s.active
-                  ? "bg-[#E67E22]"
-                  : s.done
-                  ? "bg-[#227736]"
-                  : "bg-[#e2ebe6]"
+                s.active ? "bg-[#E67E22]" : s.done ? "bg-[#227736]" : "bg-[#e2ebe6]"
               }`}
             >
               {s.done && <Check size={8} className="text-white" />}
             </div>
             <span
               className={`text-[10px] ${
-                s.active
-                  ? "font-bold text-[#E67E22]"
-                  : s.done
-                  ? "text-[#5a6e63]"
-                  : "text-[#b0bfb7]"
+                s.active ? "font-bold text-[#E67E22]" : s.done ? "text-[#5a6e63]" : "text-[#b0bfb7]"
               }`}
             >
               {s.label}
@@ -291,10 +302,7 @@ function LostFoundPreview() {
       </div>
       <div className="space-y-2">
         {items.map((it, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-2 p-2 rounded-lg bg-[#f8faf9] border border-[#e2ebe6]"
-          >
+          <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-[#f8faf9] border border-[#e2ebe6]">
             <div
               className={`text-[8px] font-black px-1.5 py-0.5 rounded text-white ${
                 it.accent ? "bg-[#E67E22]" : "bg-[#227736]"
@@ -303,9 +311,7 @@ function LostFoundPreview() {
               {it.type}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold text-[#0f1d17] truncate">
-                {it.title}
-              </p>
+              <p className="text-[10px] font-bold text-[#0f1d17] truncate">{it.title}</p>
               <p className="text-[9px] text-[#5a6e63]">{it.loc}</p>
             </div>
           </div>
@@ -314,9 +320,7 @@ function LostFoundPreview() {
       <div className="mt-3 pt-3 border-t border-[#e2ebe6]">
         <div className="flex items-center gap-1.5">
           <ShieldCheck size={10} className="text-[#227736]" />
-          <span className="text-[9px] font-semibold text-[#5a6e63]">
-            All claims are admin-verified
-          </span>
+          <span className="text-[9px] font-semibold text-[#5a6e63]">All claims are admin-verified</span>
         </div>
       </div>
     </div>
@@ -361,11 +365,7 @@ function PhoneMockup() {
   return (
     <div className="relative w-full flex items-center justify-center min-h-[500px] sm:min-h-[600px] overflow-hidden">
       <motion.div
-        animate={
-          shouldReduceMotion
-            ? {}
-            : { scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }
-        }
+        animate={shouldReduceMotion ? {} : { scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
         className="absolute w-[420px] h-[520px] rounded-full blur-3xl bg-gradient-to-br from-[#28a745]/40 via-[#227736]/20 to-[#E67E22]/30 pointer-events-none"
         aria-hidden="true"
@@ -396,24 +396,11 @@ function PhoneMockup() {
                 <span className="inline-block w-4 h-2 bg-[#0f1d17] rounded-sm" />
               </span>
             </div>
-            <div
-              ref={screenRef}
-              className="absolute top-0 left-0 right-0 bottom-0 overflow-hidden"
-            >
+            <div ref={screenRef} className="absolute top-0 left-0 right-0 bottom-0 overflow-hidden">
               <motion.div
                 ref={contentRef}
-                animate={{
-                  y:
-                    shouldReduceMotion || scrollDist <= 0
-                      ? 0
-                      : [0, -scrollDist, 0],
-                }}
-                transition={{
-                  duration: 8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  times: [0, 0.5, 1],
-                }}
+                animate={{ y: shouldReduceMotion || scrollDist <= 0 ? 0 : [0, -scrollDist, 0] }}
+                transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", times: [0, 0.5, 1] }}
                 className="pt-10 pb-16"
               >
                 <div className="px-5 pt-2 pb-4 bg-gradient-to-br from-[#165127] to-[#227736] text-white rounded-b-3xl">
@@ -434,9 +421,7 @@ function PhoneMockup() {
                   </div>
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15">
                     <Search size={12} className="text-white/60" />
-                    <span className="text-[10px] text-white/60">
-                      Search notices, items...
-                    </span>
+                    <span className="text-[10px] text-white/60">Search notices, items...</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-3">
                     {[
@@ -444,22 +429,15 @@ function PhoneMockup() {
                       { label: "Complaints", value: "08" },
                       { label: "Claims", value: "03" },
                     ].map((s) => (
-                      <div
-                        key={s.label}
-                        className="bg-white/10 backdrop-blur-sm rounded-lg px-2 py-1.5 border border-white/10"
-                      >
-                        <p className="text-[8px] text-white/60 uppercase tracking-wider">
-                          {s.label}
-                        </p>
+                      <div key={s.label} className="bg-white/10 backdrop-blur-sm rounded-lg px-2 py-1.5 border border-white/10">
+                        <p className="text-[8px] text-white/60 uppercase tracking-wider">{s.label}</p>
                         <p className="text-sm font-bold">{s.value}</p>
                       </div>
                     ))}
                   </div>
                 </div>
                 <div className="px-5 mt-4">
-                  <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider mb-2">
-                    Quick Actions
-                  </p>
+                  <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider mb-2">Quick Actions</p>
                   <div className="grid grid-cols-4 gap-2">
                     {[
                       { icon: Bell, label: "Notices", color: "#227736", bg: "#eaf6ee" },
@@ -470,15 +448,10 @@ function PhoneMockup() {
                       const Icon = a.icon;
                       return (
                         <div key={i} className="flex flex-col items-center gap-1">
-                          <div
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center"
-                            style={{ backgroundColor: a.bg }}
-                          >
+                          <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ backgroundColor: a.bg }}>
                             <Icon size={16} style={{ color: a.color }} />
                           </div>
-                          <span className="text-[8px] font-semibold text-[#0f1d17]">
-                            {a.label}
-                          </span>
+                          <span className="text-[8px] font-semibold text-[#0f1d17]">{a.label}</span>
                         </div>
                       );
                     })}
@@ -486,78 +459,43 @@ function PhoneMockup() {
                 </div>
                 <div className="px-5 mt-5">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">
-                      Latest Notice
-                    </p>
-                    <span className="text-[9px] font-bold text-[#227736]">
-                      See all
-                    </span>
+                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">Latest Notice</p>
+                    <span className="text-[9px] font-bold text-[#227736]">See all</span>
                   </div>
                   <div className="rounded-2xl border border-[#e2ebe6] bg-white overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 bg-[#eaf6ee] border-b border-[#c8e6d1]">
                       <div className="flex items-center gap-1.5">
                         <Bell size={11} className="text-[#227736]" />
-                        <span className="text-[9px] font-bold text-[#227736] uppercase tracking-wider">
-                          Exam
-                        </span>
+                        <span className="text-[9px] font-bold text-[#227736] uppercase tracking-wider">Exam</span>
                       </div>
-                      <span className="text-[8px] font-bold text-white bg-[#E67E22] px-1.5 py-0.5 rounded-full">
-                        NEW
-                      </span>
+                      <span className="text-[8px] font-bold text-white bg-[#E67E22] px-1.5 py-0.5 rounded-full">NEW</span>
                     </div>
                     <div className="p-3">
-                      <p className="text-xs font-bold text-[#0f1d17]">
-                        Mid-Term Exam Schedule
-                      </p>
+                      <p className="text-xs font-bold text-[#0f1d17]">Mid-Term Exam Schedule</p>
                       <div className="flex items-center gap-1.5 mt-2">
                         <Sparkles size={9} className="text-[#E67E22]" />
-                        <span className="text-[8px] font-bold text-[#E67E22] uppercase tracking-wider">
-                          AI Summary
-                        </span>
+                        <span className="text-[8px] font-bold text-[#E67E22] uppercase tracking-wider">AI Summary</span>
                       </div>
                       <p className="text-[10px] text-[#5a6e63] mt-1 leading-relaxed">
-                        Exams begin 20 Oct 2025. Bring original ID card and fee
-                        clearance slip.
+                        Exams begin 20 Oct 2025. Bring original ID card and fee clearance slip.
                       </p>
                     </div>
                   </div>
                 </div>
                 <div className="px-5 mt-5">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">
-                      My Complaints
-                    </p>
-                    <span className="text-[9px] font-bold text-[#227736]">
-                      See all
-                    </span>
+                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">My Complaints</p>
+                    <span className="text-[9px] font-bold text-[#227736]">See all</span>
                   </div>
                   <div className="space-y-2">
                     {[
-                      {
-                        title: "Wi-Fi not working in Lab 3",
-                        status: "In Progress",
-                        color: "#E67E22",
-                        bg: "#fdf2e3",
-                      },
-                      {
-                        title: "Broken chairs in Class 12",
-                        status: "Resolved",
-                        color: "#227736",
-                        bg: "#eaf6ee",
-                      },
+                      { title: "Wi-Fi not working in Lab 3", status: "In Progress", color: "#E67E22", bg: "#fdf2e3" },
+                      { title: "Broken chairs in Class 12", status: "Resolved", color: "#227736", bg: "#eaf6ee" },
                     ].map((c, i) => (
-                      <div
-                        key={i}
-                        className="rounded-xl border border-[#e2ebe6] bg-white px-3 py-2.5"
-                      >
+                      <div key={i} className="rounded-xl border border-[#e2ebe6] bg-white px-3 py-2.5">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-[11px] font-semibold text-[#0f1d17] flex-1">
-                            {c.title}
-                          </p>
-                          <span
-                            className="text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap"
-                            style={{ color: c.color, backgroundColor: c.bg }}
-                          >
+                          <p className="text-[11px] font-semibold text-[#0f1d17] flex-1">{c.title}</p>
+                          <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap" style={{ color: c.color, backgroundColor: c.bg }}>
                             {c.status}
                           </span>
                         </div>
@@ -567,43 +505,20 @@ function PhoneMockup() {
                 </div>
                 <div className="px-5 mt-5">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">
-                      Lost & Found
-                    </p>
-                    <span className="text-[9px] font-bold text-[#227736]">
-                      See all
-                    </span>
+                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">Lost & Found</p>
+                    <span className="text-[9px] font-bold text-[#227736]">See all</span>
                   </div>
                   <div className="space-y-2">
                     {[
-                      {
-                        type: "LOST",
-                        title: "Black Wallet",
-                        loc: "Cafeteria · 2h ago",
-                        accent: true,
-                      },
-                      {
-                        type: "FOUND",
-                        title: "Blue Water Bottle",
-                        loc: "Library · 5h ago",
-                        accent: false,
-                      },
+                      { type: "LOST", title: "Black Wallet", loc: "Cafeteria · 2h ago", accent: true },
+                      { type: "FOUND", title: "Blue Water Bottle", loc: "Library · 5h ago", accent: false },
                     ].map((it, i) => (
-                      <div
-                        key={i}
-                        className="rounded-xl border border-[#e2ebe6] bg-white p-3 flex items-center gap-2"
-                      >
-                        <div
-                          className={`text-[8px] font-black px-1.5 py-1 rounded text-white ${
-                            it.accent ? "bg-[#E67E22]" : "bg-[#227736]"
-                          }`}
-                        >
+                      <div key={i} className="rounded-xl border border-[#e2ebe6] bg-white p-3 flex items-center gap-2">
+                        <div className={`text-[8px] font-black px-1.5 py-1 rounded text-white ${it.accent ? "bg-[#E67E22]" : "bg-[#227736]"}`}>
                           {it.type}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-bold text-[#0f1d17] truncate">
-                            {it.title}
-                          </p>
+                          <p className="text-[11px] font-bold text-[#0f1d17] truncate">{it.title}</p>
                           <p className="text-[9px] text-[#5a6e63]">{it.loc}</p>
                         </div>
                         <ChevronRight size={14} className="text-[#b0bfb7]" />
@@ -613,16 +528,10 @@ function PhoneMockup() {
                 </div>
                 <div className="px-5 mt-5">
                   <div className="rounded-2xl bg-gradient-to-br from-[#227736] to-[#28a745] p-4 text-white">
-                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                      Quick Report
-                    </p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Quick Report</p>
                     <p className="text-sm font-bold mt-1">Having an issue?</p>
-                    <p className="text-[10px] opacity-80 mt-0.5">
-                      Submit a complaint in 30 seconds
-                    </p>
-                    <button className="mt-3 w-full bg-white text-[#227736] rounded-xl py-2 text-[10px] font-bold">
-                      Submit Complaint
-                    </button>
+                    <p className="text-[10px] opacity-80 mt-0.5">Submit a complaint in 30 seconds</p>
+                    <button className="mt-3 w-full bg-white text-[#227736] rounded-xl py-2 text-[10px] font-bold">Submit Complaint</button>
                   </div>
                 </div>
                 <div className="h-4" />
@@ -637,17 +546,8 @@ function PhoneMockup() {
                   const Icon = n.icon;
                   return (
                     <div key={i} className="flex flex-col items-center gap-0.5">
-                      <Icon
-                        size={16}
-                        className={n.active ? "text-[#227736]" : "text-[#b0bfb7]"}
-                      />
-                      <span
-                        className={`text-[8px] font-bold ${
-                          n.active ? "text-[#227736]" : "text-[#b0bfb7]"
-                        }`}
-                      >
-                        {n.label}
-                      </span>
+                      <Icon size={16} className={n.active ? "text-[#227736]" : "text-[#b0bfb7]"} />
+                      <span className={`text-[8px] font-bold ${n.active ? "text-[#227736]" : "text-[#b0bfb7]"}`}>{n.label}</span>
                     </div>
                   );
                 })}
@@ -667,9 +567,7 @@ function PhoneMockup() {
               <CheckCircle2 size={14} className="text-[#227736]" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-[#0f1d17]">
-                Complaint resolved
-              </p>
+              <p className="text-[10px] font-bold text-[#0f1d17]">Complaint resolved</p>
               <p className="text-[9px] text-[#5a6e63]">just now</p>
             </div>
           </div>
@@ -686,9 +584,7 @@ function PhoneMockup() {
               <Sparkles size={14} className="text-[#E67E22]" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-[#0f1d17]">
-                AI Summary ready
-              </p>
+              <p className="text-[10px] font-bold text-[#0f1d17]">AI Summary ready</p>
               <p className="text-[9px] text-[#5a6e63]">2 min ago</p>
             </div>
           </div>
@@ -702,13 +598,7 @@ function PhoneMockup() {
    FAQ ACCORDION
    ============================================================ */
 
-function FaqItem({
-  faq,
-  index,
-}: {
-  faq: { q: string; a: string };
-  index: number;
-}) {
+function FaqItem({ faq, index }: { faq: { q: string; a: string }; index: number }) {
   const [open, setOpen] = useState(false);
   return (
     <motion.div
@@ -723,13 +613,8 @@ function FaqItem({
         aria-expanded={open}
         className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left"
       >
-        <span className="text-sm md:text-base font-bold text-[#0f1d17]">
-          {faq.q}
-        </span>
-        <motion.div
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-        >
+        <span className="text-sm md:text-base font-bold text-[#0f1d17]">{faq.q}</span>
+        <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
           <ChevronDown size={18} className="text-[#227736] shrink-0" />
         </motion.div>
       </button>
@@ -739,9 +624,7 @@ function FaqItem({
         transition={{ duration: 0.3, ease: "easeInOut" }}
         className="overflow-hidden"
       >
-        <p className="px-6 pb-5 text-sm text-[#5a6e63] leading-relaxed">
-          {faq.a}
-        </p>
+        <p className="px-6 pb-5 text-sm text-[#5a6e63] leading-relaxed">{faq.a}</p>
       </motion.div>
     </motion.div>
   );
@@ -755,26 +638,6 @@ function LoadingState() {
   return (
     <div className="flex justify-center py-12">
       <Loader2 className="animate-spin text-[#227736]" size={30} />
-    </div>
-  );
-}
-
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="text-center py-12">
-      <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mb-4">
-        <AlertCircle size={26} className="text-red-500" />
-      </div>
-      <h3 className="font-bold text-[#0f1d17]">Could not load data</h3>
-      <p className="text-sm text-[#5a6e63] mt-1 max-w-sm mx-auto">
-        Please check your connection or try again.
-      </p>
-      <button
-        onClick={onRetry}
-        className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#227736] text-white text-sm font-bold hover:bg-[#1c6430] transition-colors"
-      >
-        <RefreshCw size={14} /> Retry
-      </button>
     </div>
   );
 }
@@ -802,9 +665,8 @@ export default function HomePage() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [complaints, setComplaints] = useState<HomeComplaint[]>([]);
   const [lostFound, setLostFound] = useState<HomeLostFound[]>([]);
-
+  
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -814,48 +676,49 @@ export default function HomePage() {
     const fetchData = async () => {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(true);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setError(false);
+      
       try {
         const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
         const token = localStorage.getItem("token");
         const headers: Record<string, string> = { Accept: "application/json" };
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        // Fetch all 3 in parallel
         const [noticesRes, complaintsRes, lostFoundRes] = await Promise.all([
-          fetch(`${API_URL}/api/notices`, {
-            signal: controller.signal,
-            headers: { Accept: "application/json" },
-          }),
-          fetch(`${API_URL}/api/complaints`, { signal: controller.signal, headers }), // Auth required
-          fetch(`${API_URL}/api/lost-found`, {
-            signal: controller.signal,
-            headers: { Accept: "application/json" },
-          }),
+          fetch(`${API_URL}/api/notices`, { signal: controller.signal, headers: { Accept: "application/json" } }),
+          fetch(`${API_URL}/api/complaints`, { signal: controller.signal, headers }),
+          fetch(`${API_URL}/api/lost-found`, { signal: controller.signal, headers: { Accept: "application/json" } }),
         ]);
         clearTimeout(timeoutId);
 
         if (isMounted) {
           if (noticesRes.ok) {
             const data: unknown = await noticesRes.json();
-            setNotices(Array.isArray(data) ? (data as Notice[]) : []);
-          }
-          if (complaintsRes.ok) {
-            const data: unknown = await complaintsRes.json();
-            setComplaints(Array.isArray(data) ? (data as HomeComplaint[]) : []);
-          }
-          if (lostFoundRes.ok) {
-            const data: unknown = await lostFoundRes.json();
-            setLostFound(Array.isArray(data) ? (data as HomeLostFound[]) : []);
+            setNotices(Array.isArray(data) && data.length > 0 ? (data as Notice[]) : MOCK_NOTICES);
+          } else {
+            setNotices(MOCK_NOTICES);
           }
 
-          // If all failed, show error
-          if (!noticesRes.ok && !complaintsRes.ok && !lostFoundRes.ok)
-            setError(true);
+          if (complaintsRes.ok) {
+            const data: unknown = await complaintsRes.json();
+            setComplaints(Array.isArray(data) && data.length > 0 ? (data as HomeComplaint[]) : MOCK_COMPLAINTS);
+          } else {
+            setComplaints(MOCK_COMPLAINTS);
+          }
+
+          if (lostFoundRes.ok) {
+            const data: unknown = await lostFoundRes.json();
+            setLostFound(Array.isArray(data) && data.length > 0 ? (data as HomeLostFound[]) : MOCK_LOST_FOUND);
+          } else {
+            setLostFound(MOCK_LOST_FOUND);
+          }
         }
       } catch (err: unknown) {
-        if (isMounted) setError(true);
+        // ✅ BACKEND DOWN HO TOH MOCK DATA LOAD HOGA
+        if (isMounted) {
+          setNotices(MOCK_NOTICES);
+          setComplaints(MOCK_COMPLAINTS);
+          setLostFound(MOCK_LOST_FOUND);
+        }
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -879,8 +742,7 @@ export default function HomePage() {
           <div
             className="absolute inset-0 opacity-[0.08]"
             style={{
-              backgroundImage:
-                "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+              backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
               backgroundSize: "32px 32px",
             }}
             aria-hidden="true"
@@ -913,69 +775,34 @@ export default function HomePage() {
                     <motion.span
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
-                      transition={{
-                        duration: 1,
-                        delay: 0.5,
-                        ease: [0.22, 1, 0.36, 1] as const,
-                      }}
+                      transition={{ duration: 1, delay: 0.5, ease: [0.22, 1, 0.36, 1] as const }}
                       className="absolute bottom-0 left-0 right-0 h-[4px] origin-left bg-[#E67E22] rounded-full"
                     />
                   </span>
                 </motion.h1>
-                <motion.p
-                  variants={item}
-                  className="mt-6 text-sm md:text-base text-white/80 max-w-md leading-relaxed"
-                >
-                  Notices, complaints, Lost & Found, and AI-powered insights —
-                  connected in one platform built for universities.
+                <motion.p variants={item} className="mt-6 text-sm md:text-base text-white/80 max-w-md leading-relaxed">
+                  Notices, complaints, Lost & Found, and AI-powered insights — connected in one platform built for universities.
                 </motion.p>
-                <motion.div
-                  variants={item}
-                  className="mt-8 flex flex-wrap gap-3"
-                >
-                  <motion.div
-                    whileHover={{ y: -3, scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  >
-                    <Button
-                      href="/register"
-                      size="lg"
-                      className="!bg-white !text-[#227736] hover:!bg-[#f8faf9] !shadow-xl !shadow-black/20 !font-bold"
-                    >
+                <motion.div variants={item} className="mt-8 flex flex-wrap gap-3">
+                  <motion.div whileHover={{ y: -3, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
+                    <Button href="/register" size="lg" className="!bg-white !text-[#227736] hover:!bg-[#f8faf9] !shadow-xl !shadow-black/20 !font-bold">
                       Get Started <ArrowRight size={16} />
                     </Button>
                   </motion.div>
-                  <motion.div
-                    whileHover={{ y: -3, scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  >
-                    <Button
-                      href="/services"
-                      variant="ghost"
-                      size="lg"
-                      className="!text-white !border !border-white/30 hover:!bg-[#E67E22]/10 hover:!border-[#E67E22]"
-                    >
+                  <motion.div whileHover={{ y: -3, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
+                    <Button href="/services" variant="ghost" size="lg" className="!text-white !border !border-white/30 hover:!bg-[#E67E22]/10 hover:!border-[#E67E22]">
                       <Play size={14} /> Explore Platform
                     </Button>
                   </motion.div>
                 </motion.div>
-                <motion.div
-                  variants={item}
-                  className="mt-10 pt-8 border-t border-white/15 flex flex-wrap items-center gap-5"
-                >
+                <motion.div variants={item} className="mt-10 pt-8 border-t border-white/15 flex flex-wrap items-center gap-5">
                   <div className="flex -space-x-2">
                     {mockStudents.map((initials, i) => (
                       <motion.div
                         key={i}
                         initial={{ scale: 0, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        transition={{
-                          delay: 1.2 + i * 0.1,
-                          type: "spring",
-                          stiffness: 200,
-                        }}
+                        transition={{ delay: 1.2 + i * 0.1, type: "spring", stiffness: 200 }}
                         whileHover={{ y: -2, scale: 1.1, zIndex: 10 }}
                         className="w-8 h-8 rounded-full bg-[#E67E22] border-2 border-[#165127] flex items-center justify-center text-[10px] font-bold text-white cursor-default"
                       >
@@ -985,9 +812,7 @@ export default function HomePage() {
                   </div>
                   <div className="text-xs">
                     <p className="font-bold text-white">Trusted by students</p>
-                    <p className="text-white/70 mt-0.5">
-                      across multiple departments
-                    </p>
+                    <p className="text-white/70 mt-0.5">across multiple departments</p>
                   </div>
                 </motion.div>
               </motion.div>
@@ -1005,23 +830,19 @@ export default function HomePage() {
               Built for universities
             </p>
             <div className="flex flex-wrap justify-center items-center gap-x-12 gap-y-4">
-              {["Students", "Faculty", "Administration", "Staff"].map(
-                (label, i) => (
-                  <motion.div
-                    key={label}
-                    initial={{ opacity: 0, y: 8 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08 }}
-                    className="flex items-center gap-2 text-[#5a6e63] hover:text-[#227736] transition-colors duration-300 cursor-default"
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#E67E22]" />
-                    <span className="text-sm md:text-base font-bold tracking-tight">
-                      {label}
-                    </span>
-                  </motion.div>
-                )
-              )}
+              {["Students", "Faculty", "Administration", "Staff"].map((label, i) => (
+                <motion.div
+                  key={label}
+                  initial={{ opacity: 0, y: 8 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08 }}
+                  className="flex items-center gap-2 text-[#5a6e63] hover:text-[#227736] transition-colors duration-300 cursor-default"
+                >
+                  <div className="w-1.5 h-1.5 rounded-full bg-[#E67E22]" />
+                  <span className="text-sm md:text-base font-bold tracking-tight">{label}</span>
+                </motion.div>
+              ))}
             </div>
           </div>
         </section>
@@ -1035,9 +856,7 @@ export default function HomePage() {
               viewport={{ once: true }}
               className="text-center max-w-2xl mx-auto mb-16"
             >
-              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">
-                Core Modules
-              </p>
+              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">Core Modules</p>
               <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17] tracking-tight">
                 Three tools, one connected platform.
               </h2>
@@ -1060,20 +879,14 @@ export default function HomePage() {
                     <div className="relative flex flex-col items-center text-center gap-4 mb-6">
                       <div
                         className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-110 ${
-                          isOrange
-                            ? "bg-[#fdf2e3] text-[#E67E22]"
-                            : "bg-[#eaf6ee] text-[#227736]"
+                          isOrange ? "bg-[#fdf2e3] text-[#E67E22]" : "bg-[#eaf6ee] text-[#227736]"
                         }`}
                       >
                         <Icon size={26} />
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-[#0f1d17] text-xl mb-2">
-                          {f.title}
-                        </h3>
-                        <p className="text-sm text-[#5a6e63] leading-relaxed px-2">
-                          {f.desc}
-                        </p>
+                        <h3 className="font-extrabold text-[#0f1d17] text-xl mb-2">{f.title}</h3>
+                        <p className="text-sm text-[#5a6e63] leading-relaxed px-2">{f.desc}</p>
                       </div>
                     </div>
                     <div className="relative mt-auto w-full pt-4 border-t border-[#e2ebe6]">
@@ -1105,20 +918,14 @@ export default function HomePage() {
                   >
                     <div
                       className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm ${
-                        isOrange
-                          ? "bg-[#fdf2e3] text-[#E67E22]"
-                          : "bg-[#eaf6ee] text-[#227736]"
+                        isOrange ? "bg-[#fdf2e3] text-[#E67E22]" : "bg-[#eaf6ee] text-[#227736]"
                       }`}
                     >
                       <Icon size={22} />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-[#0f1d17] mb-1">
-                        {f.title}
-                      </p>
-                      <p className="text-xs text-[#5a6e63] leading-relaxed">
-                        {f.desc}
-                      </p>
+                      <p className="text-sm font-bold text-[#0f1d17] mb-1">{f.title}</p>
+                      <p className="text-xs text-[#5a6e63] leading-relaxed">{f.desc}</p>
                     </div>
                   </motion.div>
                 );
@@ -1136,9 +943,7 @@ export default function HomePage() {
               viewport={{ once: true }}
               className="text-center max-w-2xl mx-auto mb-12"
             >
-              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">
-                Product Preview
-              </p>
+              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">Product Preview</p>
               <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17] tracking-tight">
                 See CampusConnect in action.
               </h2>
@@ -1155,20 +960,14 @@ export default function HomePage() {
                     whileTap={{ scale: 0.97 }}
                     aria-label={`View ${tab.label} preview`}
                     className={`relative flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors duration-300 ${
-                      active
-                        ? "text-white"
-                        : "bg-white text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736] border border-[#e2ebe6]"
+                      active ? "text-white" : "bg-white text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736] border border-[#e2ebe6]"
                     }`}
                   >
                     {active && (
                       <motion.div
                         layoutId="activeTab"
                         className="absolute inset-0 rounded-xl bg-[#227736] shadow-lg shadow-[#227736]/20"
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 30,
-                        }}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
                       />
                     )}
                     <span className="relative flex items-center gap-2">
@@ -1201,8 +1000,6 @@ export default function HomePage() {
               <div className="p-6 md:p-10">
                 {loading ? (
                   <LoadingState />
-                ) : error ? (
-                  <ErrorState onRetry={handleRetry} />
                 ) : (
                   <>
                     {/* NOTICES TAB */}
@@ -1221,29 +1018,17 @@ export default function HomePage() {
                                   {n.category || "NOTICE"}
                                 </span>
                                 {n.priority === "high" && (
-                                  <span className="text-[10px] font-bold text-[#E67E22]">
-                                    Priority
-                                  </span>
+                                  <span className="text-[10px] font-bold text-[#E67E22]">Priority</span>
                                 )}
                               </div>
-                              <p className="text-sm font-bold text-[#0f1d17] line-clamp-2 mb-4">
-                                {n.title}
-                              </p>
+                              <p className="text-sm font-bold text-[#0f1d17] line-clamp-2 mb-4">{n.title}</p>
                               <div className="mt-auto pt-4 border-t border-[#e2ebe6]">
                                 <div className="flex items-center gap-1.5 mb-2">
-                                  <Sparkles
-                                    size={12}
-                                    className="text-[#E67E22]"
-                                  />
-                                  <span className="text-[10px] font-bold text-[#227736]">
-                                    AI SUMMARY
-                                  </span>
+                                  <Sparkles size={12} className="text-[#E67E22]" />
+                                  <span className="text-[10px] font-bold text-[#227736]">AI SUMMARY</span>
                                 </div>
                                 <p className="text-xs text-[#5a6e63] leading-relaxed line-clamp-3">
-                                  {n.summary ||
-                                    (n.content
-                                      ? n.content.slice(0, 100) + "..."
-                                      : "")}
+                                  {n.summary || (n.content ? n.content.slice(0, 100) + "..." : "")}
                                 </p>
                               </div>
                             </div>
@@ -1267,12 +1052,8 @@ export default function HomePage() {
                               key={c.id}
                               className="grid grid-cols-12 px-6 py-4 border-b border-[#e2ebe6] last:border-0 hover:bg-white transition-colors"
                             >
-                              <div className="col-span-5 text-sm font-bold text-[#0f1d17]">
-                                {c.title}
-                              </div>
-                              <div className="col-span-3 text-sm text-[#5a6e63] capitalize">
-                                {c.category}
-                              </div>
+                              <div className="col-span-5 text-sm font-bold text-[#0f1d17]">{c.title}</div>
+                              <div className="col-span-3 text-sm text-[#5a6e63] capitalize">{c.category}</div>
                               <div className="col-span-4">
                                 <span
                                   className={`text-[11px] font-bold px-3 py-1 rounded-md text-white ${
@@ -1305,22 +1086,16 @@ export default function HomePage() {
                               <div className="flex items-center justify-between mb-4">
                                 <span
                                   className={`text-[11px] font-bold px-3 py-1 rounded-md text-white ${
-                                    it.type === "lost"
-                                      ? "bg-[#E67E22]"
-                                      : "bg-[#227736]"
+                                    it.type === "lost" ? "bg-[#E67E22]" : "bg-[#227736]"
                                   }`}
                                 >
                                   {it.type.toUpperCase()}
                                 </span>
                                 <span className="text-xs text-[#5a6e63] font-medium">
-                                  {it.createdAt
-                                    ? formatDate(it.createdAt)
-                                    : "Recently"}
+                                  {it.createdAt ? formatDate(it.createdAt) : "Recently"}
                                 </span>
                               </div>
-                              <p className="text-base font-bold text-[#0f1d17]">
-                                {it.title}
-                              </p>
+                              <p className="text-base font-bold text-[#0f1d17]">{it.title}</p>
                               <p className="text-sm text-[#5a6e63] mt-1 flex items-center gap-1">
                                 <MapPin size={12} /> {it.location || "Unknown"}
                               </p>
@@ -1352,9 +1127,7 @@ export default function HomePage() {
               viewport={{ once: true }}
               className="text-center max-w-2xl mx-auto mb-16"
             >
-              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">
-                How it works
-              </p>
+              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">How it works</p>
               <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17] tracking-tight">
                 A simple, four-step workflow.
               </h2>
@@ -1392,21 +1165,15 @@ export default function HomePage() {
                         >
                           <Icon
                             size={28}
-                            className={`transition-colors ${
-                              isOrange ? "text-[#E67E22]" : "text-[#227736]"
-                            }`}
+                            className={`transition-colors ${isOrange ? "text-[#E67E22]" : "text-[#227736]"}`}
                           />
                           <span className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#E67E22] text-white text-xs font-black flex items-center justify-center shadow-md border-2 border-white">
                             0{i + 1}
                           </span>
                         </motion.div>
                       </div>
-                      <h3 className="font-extrabold text-[#0f1d17] text-lg mb-2">
-                        {s.title}
-                      </h3>
-                      <p className="text-sm text-[#5a6e63] leading-relaxed px-2">
-                        {s.desc}
-                      </p>
+                      <h3 className="font-extrabold text-[#0f1d17] text-lg mb-2">{s.title}</h3>
+                      <p className="text-sm text-[#5a6e63] leading-relaxed px-2">{s.desc}</p>
                     </motion.div>
                   );
                 })}
@@ -1424,9 +1191,7 @@ export default function HomePage() {
               viewport={{ once: true }}
               className="text-center mb-12"
             >
-              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">
-                FAQ
-              </p>
+              <p className="text-[11px] font-bold text-[#227736] uppercase tracking-[0.22em] mb-3">FAQ</p>
               <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17] tracking-tight">
                 Frequently asked questions.
               </h2>
@@ -1456,34 +1221,16 @@ export default function HomePage() {
                   <span className="text-[#E67E22]">One platform.</span>
                 </h2>
                 <p className="text-white/80 text-lg max-w-xl mx-auto mb-10">
-                  Start exploring CampusConnect and see how it transforms your
-                  university experience.
+                  Start exploring CampusConnect and see how it transforms your university experience.
                 </p>
                 <div className="flex flex-wrap gap-4 justify-center">
-                  <motion.div
-                    whileHover={{ y: -3, scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  >
-                    <Button
-                      href="/register"
-                      size="lg"
-                      className="!bg-white !text-[#0f1d17] hover:!bg-[#f8faf9] !shadow-xl !shadow-black/20 !font-bold border-none"
-                    >
+                  <motion.div whileHover={{ y: -3, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
+                    <Button href="/register" size="lg" className="!bg-white !text-[#0f1d17] hover:!bg-[#f8faf9] !shadow-xl !shadow-black/20 !font-bold border-none">
                       Get Started <ArrowRight size={18} className="ml-1" />
                     </Button>
                   </motion.div>
-                  <motion.div
-                    whileHover={{ y: -3, scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                  >
-                    <Button
-                      href="/services"
-                      variant="ghost"
-                      size="lg"
-                      className="!text-white border-2 border-white/30 hover:!bg-white/10 hover:!border-white/50"
-                    >
+                  <motion.div whileHover={{ y: -3, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
+                    <Button href="/services" variant="ghost" size="lg" className="!text-white border-2 border-white/30 hover:!bg-white/10 hover:!border-white/50">
                       Explore Platform <ChevronRight size={18} className="ml-1" />
                     </Button>
                   </motion.div>

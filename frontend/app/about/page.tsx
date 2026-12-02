@@ -86,7 +86,7 @@ const team = [
     icon: Code2,
     accent: true,
     github: "https://github.com/Abdullah-zx",
-    linkedin: "https://www.linkedin.com/me?trk=p_mwlite_profile_view-secondary_nav",
+    linkedin: "https://www.linkedin.com/in/muhammad-abdullah-340534336/?lipi=urn%3Ali%3Apage%3Ap_mwlite_feed%3B5qFhtOfIQdCfrjK71LgWIw%3D%3D",
   },
   {
     name: "M. Umair Akram",
