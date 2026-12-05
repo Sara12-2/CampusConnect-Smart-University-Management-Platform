@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   UserCog, Mail, Phone, Building2, UserPlus, Users,
-  CheckCircle2, AlertCircle, Search, X, Inbox, Award,
-  Edit, Trash2, Eye, Shield, Loader2, Save, UserCheck,
+  CheckCircle2, AlertCircle, Search, X, Inbox, 
+  Edit, Trash2, Eye, Shield, Loader2, UserCheck, ChevronDown,  Save,Award
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
 type StaffFilter = "all" | "active" | "inactive";
 
@@ -42,9 +43,86 @@ const emptyForm = {
   is_active: true,
 };
 
+/* ============================================================
+   CUSTOM DROPDOWN (No Blue Color)
+   ============================================================ */
+function CustomDropdown({
+  value, options, onChange, placeholder = "Select", disabled = false,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (val: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedLabel = options.find((o) => o.value === value)?.label || placeholder;
+
+  return (
+    <div className="relative w-full" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        disabled={disabled}
+        className={cn(
+          "w-full flex items-center justify-between gap-2 px-4 py-2.5 text-sm rounded-xl border border-[#e2ebe6] bg-[#f8faf9] text-[#0f1d17] transition-all",
+          isOpen ? "border-[#227736] ring-4 ring-[#227736]/10 bg-white" : "hover:border-[#227736]/40",
+          disabled && "opacity-60 cursor-not-allowed"
+        )}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <ChevronDown size={14} className={cn("text-[#5a6e63] transition-transform duration-200", isOpen && "rotate-180")} />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -5 }}
+            className="absolute z-50 w-full mt-1.5 bg-white border border-[#e2ebe6] rounded-xl shadow-xl overflow-hidden"
+          >
+            <ul className="max-h-56 overflow-y-auto py-1">
+              {options.map((opt) => (
+                <li
+                  key={opt.value}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                  }}
+                  className={cn(
+                    "px-4 py-2.5 text-sm cursor-pointer transition-colors flex items-center justify-between",
+                    value === opt.value
+                      ? "bg-[#eaf6ee] text-[#227736] font-bold"
+                      : "text-[#0f1d17] hover:bg-[#eaf6ee] hover:text-[#227736]"
+                  )}
+                >
+                  {opt.label}
+                  {value === opt.value && <CheckCircle2 size={14} className="text-[#227736]" />}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function AdminStaff() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
+  const toastIdRef = useRef(0);
 
   const [staff, setStaff] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,20 +141,18 @@ export default function AdminStaff() {
   const [deleting, setDeleting] = useState(false);
 
   const pushToast = (type: Toast["type"], message: string) => {
-    const id = Date.now();
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200);
   };
 
-  // Fetch Staff from Backend
+  // Fetch Staff
   useEffect(() => {
     const fetchStaff = async () => {
       try {
         const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-        if (!token) {
-          router.push("/login");
-          return;
-        }
+        if (!token) { router.push("/login"); return; }
 
         const res = await fetch(`${API_URL}/api/admin/staff`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -89,7 +165,6 @@ export default function AdminStaff() {
         }
 
         if (!res.ok) throw new Error("Failed to fetch staff");
-
         const data = await res.json();
         setStaff(Array.isArray(data) ? data : []);
       } catch (err) {
@@ -104,23 +179,15 @@ export default function AdminStaff() {
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     return staff.filter((s) => {
-      const matchQ =
-        !q ||
-        s.name.toLowerCase().includes(q) ||
-        s.role.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
-        s.department.toLowerCase().includes(q);
-      const matchFilter =
-        filter === "all" ||
-        (filter === "active" && s.is_active) ||
-        (filter === "inactive" && !s.is_active);
+      const matchQ = !q || s.name.toLowerCase().includes(q) || s.role.toLowerCase().includes(q) || s.email.toLowerCase().includes(q) || s.department.toLowerCase().includes(q);
+      const matchFilter = filter === "all" || (filter === "active" && s.is_active) || (filter === "inactive" && !s.is_active);
       return matchQ && matchFilter;
     });
   }, [staff, search, filter]);
 
   const stats = [
-    { label: "Total Staff", value: staff.length, icon: Users },
-    { label: "Active", value: staff.filter((s) => s.is_active).length, icon: CheckCircle2 },
+    { label: "Total Staff", value: staff.length, icon: Users, accent: false },
+    { label: "Active", value: staff.filter((s) => s.is_active).length, icon: CheckCircle2, accent: false },
     { label: "Inactive", value: staff.filter((s) => !s.is_active).length, icon: AlertCircle, accent: true },
   ];
 
@@ -167,21 +234,17 @@ export default function AdminStaff() {
     setSubmitting(true);
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      
       const payload = {
         name: form.name.trim(),
         role: form.role,
         email: form.email.trim().toLowerCase(),
         phone: form.phone.trim(),
         department: form.department,
-        designation: form.role, // Backend expects 'designation' instead of 'role'
+        designation: form.role,
         is_active: form.is_active,
       };
 
-      const url = editing 
-        ? `${API_URL}/api/admin/staff/${editing.id}` 
-        : `${API_URL}/api/admin/staff`;
-      
+      const url = editing ? `${API_URL}/api/admin/staff/${editing.id}` : `${API_URL}/api/admin/staff`;
       const method = editing ? "PUT" : "POST";
 
       const res = await fetch(url, {
@@ -222,7 +285,6 @@ export default function AdminStaff() {
 
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      
       const res = await fetch(`${API_URL}/api/admin/staff/${id}`, {
         method: "PUT",
         headers: {
@@ -233,7 +295,6 @@ export default function AdminStaff() {
       });
 
       if (!res.ok) throw new Error("Failed to toggle status");
-      
       const updatedStaff = await res.json();
       setStaff((prev) => prev.map((s) => (s.id === id ? updatedStaff : s)));
       pushToast("success", target.is_active ? "Staff deactivated." : "Staff activated.");
@@ -247,14 +308,12 @@ export default function AdminStaff() {
     setDeleting(true);
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      
       const res = await fetch(`${API_URL}/api/admin/staff/${deleteTarget.id}`, {
         method: "DELETE",
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
 
       if (!res.ok) throw new Error("Failed to delete staff");
-      
       setStaff((prev) => prev.filter((s) => s.id !== deleteTarget.id));
       pushToast("success", "Staff member removed.");
       setDeleteTarget(null);
@@ -270,7 +329,7 @@ export default function AdminStaff() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-10">
+    <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {/* TOASTS */}
       <div className="fixed top-4 right-4 z-50 space-y-2 pointer-events-none" aria-live="polite">
         <AnimatePresence>
@@ -284,44 +343,61 @@ export default function AdminStaff() {
       </div>
 
       {/* HEADER */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#e2ebe6]">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eaf6ee] border border-[#c8e6d1] mb-3">
-            <Shield size={11} className="text-[#227736]" />
+            <Shield size={12} className="text-[#227736]" />
             <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-[#227736]">Staff Management</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#0f1d17] tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#227736] to-[#1c6430] flex items-center justify-center text-white shadow-md"><UserCog size={20} /></div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[#0f1d17] tracking-tight flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#227736] to-[#28a745] flex items-center justify-center shadow-lg shadow-[#227736]/25">
+              <UserCog size={18} className="text-white" />
+            </div>
             Manage Staff
           </h1>
+          <p className="text-sm text-[#5a6e63] mt-2">Add, edit, and manage university staff members.</p>
         </div>
 
-        <motion.button whileHover={shouldReduceMotion ? {} : { y: -2 }} onClick={openCreate} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#227736] text-white text-sm font-bold shadow-md">
-          <UserPlus size={15} /> Add Staff
+        <motion.button 
+          whileHover={shouldReduceMotion ? {} : { y: -3, scale: 1.02 }} 
+          whileTap={{ scale: 0.97 }}
+          onClick={openCreate} 
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#227736] to-[#1c6430] text-white text-sm font-bold shadow-lg shadow-[#227736]/25 hover:shadow-xl hover:shadow-[#227736]/40 transition-all"
+        >
+          <UserPlus size={16} /> Add Staff
         </motion.button>
       </motion.div>
 
       {/* STATS */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        {stats.map((s) => (
-          <motion.div key={s.label} className="bg-white rounded-2xl border border-[#e2ebe6] p-4">
-            <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center mb-3 border", s.accent ? "bg-[#fdf7ef] border-[#f4a228]/30 text-[#b86b0a]" : "bg-[#eaf6ee] border-[#c8e6d1] text-[#227736]")}><s.icon size={15} /></div>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        {stats.map((s, i) => (
+          <motion.div 
+            key={s.label} 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.08 }}
+            className={cn("bg-white rounded-2xl border-2 p-5 transition-all", s.accent ? "border-[#E67E22]/30" : "border-[#e2ebe6]")}
+          >
+            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3 shadow-sm", s.accent ? "bg-[#fdf2e3] text-[#E67E22]" : "bg-[#eaf6ee] text-[#227736]")}>
+              <s.icon size={18} />
+            </div>
             <p className="text-2xl font-extrabold text-[#0f1d17]">{s.value}</p>
-            <p className="text-[10px] text-[#5a6e63] font-bold uppercase mt-0.5">{s.label}</p>
+            <p className="text-[10px] text-[#5a6e63] font-bold uppercase tracking-wider mt-1">{s.label}</p>
           </motion.div>
         ))}
       </div>
 
       {/* SEARCH + FILTER */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-center">
+      <div className="rounded-2xl border border-[#e2ebe6] bg-white p-3 md:p-4 shadow-sm flex flex-col md:flex-row gap-3 md:items-center">
         <div className="relative flex-1">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63]" />
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search staff..." className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border border-[#e2ebe6] outline-none focus:border-[#227736]" />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search staff by name, role, or email..." className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] outline-none focus:border-[#227736] focus:bg-white transition-all" />
+          {search && <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#5a6e63]"><X size={13} /></button>}
         </div>
-        <div className="flex items-center gap-1 p-1 bg-white border border-[#e2ebe6] rounded-xl shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-[#f8faf9] border border-[#e2ebe6] rounded-xl shrink-0">
           {filterTabs.map((tab) => (
-            <button key={tab.id} onClick={() => setFilter(tab.id)} className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg", filter === tab.id ? "bg-[#227736] text-white" : "text-[#5a6e63]")}>
-              {tab.label} <span className="text-[9px] bg-white/20 px-1.5 rounded-full">{tab.count}</span>
+            <button key={tab.id} onClick={() => setFilter(tab.id)} className={cn("flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all", filter === tab.id ? "bg-[#227736] text-white shadow-sm" : "text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736]")}>
+              {tab.label} <span className={cn("text-[9px] px-1.5 rounded-full", filter === tab.id ? "bg-white/20" : "bg-[#e2ebe6]")}>{tab.count}</span>
             </button>
           ))}
         </div>
@@ -329,84 +405,149 @@ export default function AdminStaff() {
 
       {/* STAFF LIST */}
       {filtered.length === 0 ? (
-        <div className="text-center py-16"><Inbox size={26} className="mx-auto text-[#227736] mb-4" /><h3 className="font-bold">No staff found</h3></div>
+        <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-[#e2ebe6]">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#eaf6ee] flex items-center justify-center mb-4">
+            <Inbox size={28} className="text-[#227736]" />
+          </div>
+          <h3 className="font-bold text-[#0f1d17]">No staff found</h3>
+          <p className="text-sm text-[#5a6e63] mt-1">Try adding a new staff member or change your search.</p>
+        </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((s) => {
-            const initials = s.name.split(" ").map((n) => n[0]).join("").slice(0, 2);
-            return (
-              <div key={s.id} className="bg-white rounded-2xl border border-[#e2ebe6] p-4 flex flex-col lg:flex-row lg:items-center gap-4">
-                <span className={cn("absolute left-0 top-0 bottom-0 w-1", s.is_active ? "bg-[#227736]" : "bg-[#5a6e63]/50")} />
-                <div className="flex items-center gap-4 lg:w-1/3 shrink-0">
-                  <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-white shadow-md", s.is_active ? "bg-gradient-to-br from-[#227736] to-[#1c6430]" : "bg-gradient-to-br from-[#5a6e63] to-[#3d4d46]")}>
-                    {initials}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-[#0f1d17] text-base">{s.name}</h3>
-                    <p className="text-xs text-[#5a6e63]">{s.role}</p>
-                  </div>
-                </div>
+        <div className="space-y-4">
+          <AnimatePresence>
+            {filtered.map((s, i) => {
+              const initials = s.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+              return (
+                <motion.div 
+                  key={s.id} 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  whileHover={shouldReduceMotion ? {} : { y: -3 }}
+                  className="group relative bg-white rounded-2xl border border-[#e2ebe6] hover:border-[#227736]/40 shadow-sm hover:shadow-xl transition-all overflow-hidden flex flex-col lg:flex-row"
+                >
+                  <span className={cn("absolute top-0 left-0 right-0 h-1 lg:h-full lg:w-1.5 lg:top-0 lg:bottom-0", s.is_active ? "bg-[#227736]" : "bg-[#5a6e63]")} />
+                  
+                  <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-5 lg:pl-6 flex-1">
+                    <div className="flex items-center gap-4 lg:w-1/3 shrink-0">
+                      <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-white shadow-md text-sm", s.is_active ? "bg-gradient-to-br from-[#227736] to-[#1c6430]" : "bg-gradient-to-br from-[#5a6e63] to-[#3d4d46]")}>
+                        {initials}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-[#0f1d17] text-base group-hover:text-[#227736] transition-colors">{s.name}</h3>
+                        <p className="text-xs text-[#5a6e63]">{s.role}</p>
+                      </div>
+                    </div>
 
-                <div className="flex-1 px-4 py-2 rounded-lg bg-[#f8faf9] border border-[#e2ebe6] text-xs text-[#5a6e63] flex flex-wrap gap-4">
-                  <span><Mail size={11} className="inline mr-1"/> {s.email}</span>
-                  <span><Phone size={11} className="inline mr-1"/> {s.phone || "N/A"}</span>
-                  <span><Building2 size={11} className="inline mr-1"/> {s.department}</span>
-                </div>
+                    <div className="flex-1 px-4 py-2 rounded-xl bg-[#f8faf9] border border-[#e2ebe6] text-xs text-[#5a6e63] flex flex-wrap gap-4">
+                      <span className="flex items-center gap-1.5"><Mail size={12} className="text-[#227736]"/> {s.email}</span>
+                      <span className="flex items-center gap-1.5"><Phone size={12} className="text-[#E67E22]"/> {s.phone || "N/A"}</span>
+                      <span className="flex items-center gap-1.5"><Building2 size={12} className="text-[#227736]"/> {s.department}</span>
+                    </div>
 
-                <div className="flex items-center gap-2 shrink-0 ml-auto">
-                  <button onClick={() => setViewTarget(s)} className="p-2 text-[#5a6e63]"><Eye size={14} /></button>
-                  <button onClick={() => openEdit(s)} className="p-2 text-[#227736]"><Edit size={14} /></button>
-                  <button onClick={() => toggleActive(s.id)} className={cn("p-2", s.is_active ? "text-[#5a6e63]" : "text-[#b86b0a]")}>
-                    {s.is_active ? <AlertCircle size={14} /> : <UserCheck size={14} />}
-                  </button>
-                  <button onClick={() => setDeleteTarget(s)} className="p-2 text-[#dc3545]"><Trash2 size={14} /></button>
-                </div>
-              </div>
-            );
-          })}
+                    <div className="flex items-center gap-1.5 shrink-0 lg:ml-auto">
+                      <button onClick={() => setViewTarget(s)} className="w-8 h-8 rounded-lg bg-[#f8faf9] text-[#5a6e63] flex items-center justify-center hover:bg-[#227736] hover:text-white transition-all"><Eye size={14} /></button>
+                      <button onClick={() => openEdit(s)} className="w-8 h-8 rounded-lg bg-[#f8faf9] text-[#227736] flex items-center justify-center hover:bg-[#227736] hover:text-white transition-all"><Edit size={14} /></button>
+                      <button onClick={() => toggleActive(s.id)} className={cn("w-8 h-8 rounded-lg flex items-center justify-center transition-all", s.is_active ? "bg-[#f8faf9] text-[#5a6e63] hover:bg-[#E67E22] hover:text-white" : "bg-[#fdf2e3] text-[#E67E22] hover:bg-[#E67E22] hover:text-white")}>
+                        {s.is_active ? <AlertCircle size={14} /> : <UserCheck size={14} />}
+                      </button>
+                      <button onClick={() => setDeleteTarget(s)} className="w-8 h-8 rounded-lg bg-[#f8faf9] text-[#dc3545] flex items-center justify-center hover:bg-[#dc3545] hover:text-white transition-all"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
 
-      {/* CREATE/EDIT MODAL */}
+      {/* CREATE/EDIT MODAL - Premium Style */}
       <AnimatePresence>
         {formOpen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => !submitting && setFormOpen(false)}>
-            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-xl max-w-lg w-full">
-              <div className="p-6 border-b"><h2 className="text-xl font-bold">{editing ? "Edit Staff Member" : "Add Staff Member"}</h2></div>
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                <div>
-                  <label className="text-xs font-bold">Full Name</label>
-                  <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full p-2 border rounded-xl" />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => !submitting && setFormOpen(false)}>
+            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-[2rem] shadow-2xl max-w-lg w-full overflow-hidden border border-[#e2ebe6]">
+              
+              {/* Modal Header */}
+              <div className="p-6 border-b border-[#e2ebe6] flex items-center justify-between bg-gradient-to-r from-[#f8faf9] to-white">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#227736] to-[#1c6430] text-white flex items-center justify-center shadow-md">
+                    <UserCog size={20} />
+                  </div>
+                  <h2 className="text-xl font-black text-[#0f1d17]">{editing ? "Edit Staff Member" : "Add Staff Member"}</h2>
                 </div>
+                <button onClick={() => setFormOpen(false)} className="p-1.5 rounded-lg text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736] transition-colors"><X size={18} /></button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                {/* Name */}
+                <div>
+                  <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Full Name *</label>
+                  <input 
+                    type="text" required value={form.name} 
+                    onChange={(e) => { setForm({ ...form, name: e.target.value }); if (errors.name) setErrors({...errors, name: ""}); }} 
+                    className={cn("w-full px-4 py-2.5 text-sm rounded-xl bg-[#f8faf9] border outline-none transition-all focus:bg-white", errors.name ? "border-[#dc3545]" : "border-[#e2ebe6] focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10")} 
+                    placeholder="e.g., John Doe"
+                  />
+                  {errors.name && <p className="text-xs text-[#dc3545] mt-1 font-semibold">{errors.name}</p>}
+                </div>
+
+                {/* Role & Department (Custom Dropdowns) */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold">Role</label>
-                    <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="w-full p-2 border rounded-xl">
-                      {STAFF_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                    <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Role</label>
+                    <CustomDropdown
+                      value={form.role}
+                      options={STAFF_ROLES.map(r => ({ value: r, label: r }))}
+                      onChange={(val) => setForm({ ...form, role: val })}
+                    />
                   </div>
                   <div>
-                    <label className="text-xs font-bold">Department</label>
-                    <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full p-2 border rounded-xl">
-                      {STAFF_DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
-                    </select>
+                    <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Department</label>
+                    <CustomDropdown
+                      value={form.department}
+                      options={STAFF_DEPARTMENTS.map(d => ({ value: d, label: d }))}
+                      onChange={(val) => setForm({ ...form, department: val })}
+                    />
                   </div>
                 </div>
+
+                {/* Email */}
                 <div>
-                  <label className="text-xs font-bold">Email</label>
-                  <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full p-2 border rounded-xl" />
+                  <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Email *</label>
+                  <input 
+                    type="email" required value={form.email} 
+                    onChange={(e) => { setForm({ ...form, email: e.target.value }); if (errors.email) setErrors({...errors, email: ""}); }} 
+                    className={cn("w-full px-4 py-2.5 text-sm rounded-xl bg-[#f8faf9] border outline-none transition-all focus:bg-white", errors.email ? "border-[#dc3545]" : "border-[#e2ebe6] focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10")} 
+                    placeholder="staff@campusconnect.edu"
+                  />
+                  {errors.email && <p className="text-xs text-[#dc3545] mt-1 font-semibold">{errors.email}</p>}
                 </div>
+
+                {/* Phone */}
                 <div>
-                  <label className="text-xs font-bold">Phone</label>
-                  <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full p-2 border rounded-xl" />
+                  <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Phone</label>
+                  <input 
+                    type="tel" value={form.phone} 
+                    onChange={(e) => { setForm({ ...form, phone: e.target.value }); if (errors.phone) setErrors({...errors, phone: ""}); }} 
+                    className={cn("w-full px-4 py-2.5 text-sm rounded-xl bg-[#f8faf9] border outline-none transition-all focus:bg-white", errors.phone ? "border-[#dc3545]" : "border-[#e2ebe6] focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10")} 
+                    placeholder="+92 300 1234567"
+                  />
+                  {errors.phone && <p className="text-xs text-[#dc3545] mt-1 font-semibold">{errors.phone}</p>}
                 </div>
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-                  <span className="text-xs font-bold">Active</span>
-                </div>
-                <div className="flex gap-2 pt-2">
-                  <button type="button" onClick={() => setFormOpen(false)} disabled={submitting} className="flex-1 py-2 border rounded-xl font-bold">Cancel</button>
-                  <button type="submit" disabled={submitting} className="flex-1 py-2 bg-[#227736] text-white rounded-xl font-bold">{submitting ? "Saving..." : "Save"}</button>
+
+                {/* Active Toggle */}
+                <label className="flex items-center gap-3 p-3 rounded-xl border-2 border-[#e2ebe6] hover:border-[#227736]/40 cursor-pointer transition-all">
+                  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-4 h-4 accent-[#227736]" />
+                  <span className="text-sm font-bold text-[#0f1d17]">Active Status</span>
+                </label>
+
+                {/* Actions */}
+                <div className="flex gap-3 pt-4 border-t border-[#e2ebe6]">
+                  <button type="button" onClick={() => setFormOpen(false)} disabled={submitting} className="flex-1 py-2.5 rounded-xl border-2 border-[#e2ebe6] font-bold text-[#5a6e63] hover:bg-[#f8faf9] transition-all disabled:opacity-60">Cancel</button>
+                  <button type="submit" disabled={submitting} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#227736] to-[#1c6430] text-white font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-60 flex items-center justify-center gap-2">
+                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                    {submitting ? "Saving..." : "Save Changes"}
+                  </button>
                 </div>
               </form>
             </motion.div>
@@ -417,14 +558,25 @@ export default function AdminStaff() {
       {/* VIEW MODAL */}
       <AnimatePresence>
         {viewTarget && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setViewTarget(null)} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <motion.div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-4">{viewTarget.name}</h2>
-              <p className="text-sm"><strong>Role:</strong> {viewTarget.role}</p>
-              <p className="text-sm"><strong>Email:</strong> {viewTarget.email}</p>
-              <p className="text-sm"><strong>Phone:</strong> {viewTarget.phone || "N/A"}</p>
-              <p className="text-sm"><strong>Department:</strong> {viewTarget.department}</p>
-              <button onClick={() => setViewTarget(null)} className="mt-4 w-full py-2 bg-[#227736] text-white rounded-xl">Close</button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setViewTarget(null)} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-[2rem] p-6 max-w-md w-full border border-[#e2ebe6] shadow-2xl relative">
+              
+              <div className="flex justify-center mb-4">
+                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#227736] to-[#1c6430] flex items-center justify-center text-white text-2xl font-black shadow-lg">
+                  {viewTarget.name.split(" ").map(n => n[0]).join("").slice(0,2).toUpperCase()}
+                </div>
+              </div>
+
+              <h2 className="text-xl font-black text-center text-[#0f1d17]">{viewTarget.name}</h2>
+              <p className="text-center text-sm font-bold text-[#E67E22] mt-1 mb-6">{viewTarget.role}</p>
+              
+              <div className="space-y-3 text-sm bg-[#f8faf9] p-4 rounded-xl border border-[#e2ebe6]">
+                <div className="flex items-center gap-3"><Mail size={16} className="text-[#227736]"/> <span className="text-[#5a6e63]">{viewTarget.email}</span></div>
+                <div className="flex items-center gap-3"><Phone size={16} className="text-[#227736]"/> <span className="text-[#5a6e63]">{viewTarget.phone || "N/A"}</span></div>
+                <div className="flex items-center gap-3"><Building2 size={16} className="text-[#227736]"/> <span className="text-[#5a6e63]">{viewTarget.department}</span></div>
+              </div>
+
+              <button onClick={() => setViewTarget(null)} className="mt-6 w-full py-2.5 bg-[#227736] text-white rounded-xl font-bold shadow-md hover:bg-[#1c6430] transition-colors">Close</button>
             </motion.div>
           </motion.div>
         )}
@@ -433,13 +585,23 @@ export default function AdminStaff() {
       {/* DELETE MODAL */}
       <AnimatePresence>
         {deleteTarget && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <motion.div className="bg-white rounded-2xl p-6 max-w-md w-full">
-              <h3 className="text-lg font-bold mb-2">Remove this staff?</h3>
-              <p className="text-sm mb-4">This action cannot be undone.</p>
-              <div className="flex gap-2">
-                <button onClick={() => setDeleteTarget(null)} className="flex-1 py-2 border rounded-xl">Cancel</button>
-                <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2 bg-[#dc3545] text-white rounded-xl font-bold">{deleting ? "Deleting..." : "Remove"}</button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-[2rem] p-6 max-w-md w-full border border-[#e2ebe6] shadow-2xl">
+              
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-[#fdeaea] border border-[#f5c2c7] mb-4">
+                <AlertCircle size={20} className="text-[#dc3545] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-[#0f1d17]">This action cannot be undone</p>
+                  <p className="text-xs text-[#5a6e63] mt-1">Are you sure you want to remove <strong>{deleteTarget?.name}</strong> from the staff directory?</p>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button onClick={() => setDeleteTarget(null)} className="flex-1 py-2.5 border-2 border-[#e2ebe6] rounded-xl font-bold text-[#5a6e63] hover:bg-[#f8faf9] transition-all">Cancel</button>
+                <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2.5 bg-[#dc3545] text-white rounded-xl font-bold shadow-md hover:bg-[#b02a37] transition-all disabled:opacity-60 flex items-center justify-center gap-2">
+                  {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                  {deleting ? "Removing..." : "Remove"}
+                </button>
               </div>
             </motion.div>
           </motion.div>
