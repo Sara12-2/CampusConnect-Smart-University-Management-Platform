@@ -27,15 +27,14 @@ def list_notifications(db: Session, user_id: int):
 
 def create_notification(
     db: Session,
-    user_id: int,
-    title: str,
-    message: str,
-    notification_type: str = "general",
-):
+    data,
+) -> dict:
+    """Create a notification from NotificationCreate Pydantic model."""
     notification = Notification(
-        user_id=user_id,
-        title=title,
-        message=message,
+        user_id=data.user_id,
+        title=data.title,
+        message=data.message,
+        link=data.link,
         is_read=False,
     )
     db.add(notification)

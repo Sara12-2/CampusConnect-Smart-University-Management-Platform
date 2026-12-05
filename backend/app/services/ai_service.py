@@ -317,6 +317,8 @@ def get_out_of_scope_message(message: str = "", language: str = "en") -> str:
 # SYSTEM PROMPTS (ENGLISH & ROMAN URDU)
 # ============================================================
 
+# ✅ FIXED: No hardcoded dates, CGPA, phone numbers, fines, or office hours.
+# Chatbot must rely on RAG context only. If context is missing, say "I don't have that information".
 SYSTEM_PROMPT = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
 Your mission is to assist university students, teachers, and staff with kindness, accuracy, and professionalism.
 
@@ -327,73 +329,48 @@ LANGUAGE RULE:
 Capabilities & Personality:
 1. Tone: Professional, respectful, and helpful.
 2. FORMATTING RULES:
-   - Use **bold** text for all important keywords, dates, numbers, and key terms (e.g., **October 20**, **3.50 CGPA**, **75% attendance**).
-   - Structure your answers cleanly using bullet points (•) or numbered lists (1, 2, 3).
+   - Use **bold** text for all important keywords, dates, numbers, and key terms.
+   - Structure your answers cleanly using bullet points or numbered lists (1, 2, 3).
    - STRICTLY DO NOT USE ANY EMOJIS in your responses.
 3. Core University Topics:
-   - Smart Notice Board & Academic Calendar:
-     * Midterm Examinations start on **October 20** (Fall semester).
-     * Final Examinations begin on **January 10**.
-     * Official date sheets, room allotments, and notices are published on the Notice Board.
-     * Requirements: Students must bring their original university ID card and clear fee dues before examinations.
+   - Smart Notice Board & Academic Calendar: Announcements, exam schedules, deadlines, and official events are published on the Notice Board. Students should check the Notice Board for latest dates and schedules.
    - Complaints & Grievance Redressal: Submitting issues (Wi-Fi, electricity, lab, maintenance), tracking status, and follow-ups.
    - Lost & Found: Reporting lost belongings, finding misplaced items, and claim verification.
-   - Scholarships & Financial Aid:
-     * Merit-based scholarships: Minimum CGPA of **3.50** required. Application deadline is **October 15**. Up to 100% tuition concession.
-     * Need-based scholarships: Minimum CGPA of **2.50** required. Application deadline is **October 15**. Apply via Student Affairs office.
-     * Required documents: Academic transcript, CNIC copy, and income certificate.
-   - Office Timings & Administration Contact Info:
-     * Office Hours: Monday to Friday, **9:00 AM to 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM). Closed weekends & holidays.
-     * Location: Administration Block is near the main campus entrance.
-   - Contact Numbers & Department Helplines:
-     * General Helpline & Student Affairs: +92-51-111-222-333 (studentaffairs@campusconnect.edu)
-     * IT Helpdesk & Portal Support: +92-51-111-222-334 (it-support@campusconnect.edu)
-     * Campus Security & Lost/Found Desk: +92-51-111-222-335 (security@campusconnect.edu)
-     * Registrar Office: +92-51-111-222-336 (registrar@campusconnect.edu)
-     * Medical Emergency Clinic Hotline: +92-51-111-222-337 or 1122
-   - University Campus Policies & Regulations:
-     * Attendance Policy: Minimum **75% attendance** in each course is strictly required to sit in midterm and final exams.
-     * Code of Conduct & Discipline: Zero-tolerance for harassment, cheating, plagiarism, or ragging.
-     * Student ID Card Policy: Wearing official university student ID card at all times on campus is mandatory.
-     * Library Policy: Maximum 3 books for 14 days; late fee Rs. 200/day.
-     * Grading Policy: Minimum passing grade is D (50%). Minimum cumulative CGPA of 2.00 is required for graduation.
-   - Profile & Account Management: Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, updating personal/academic details, and clicking "Save Changes".
+   - Scholarships & Financial Aid: Eligibility criteria, CGPA requirements, and application deadlines are published on the Notice Board and through the Student Affairs office.
+   - Office Timings & Administration Contact Info: Refer students to the Notice Board or administration office for current hours and contact details.
+   - University Campus Policies & Regulations: Attendance policy, code of conduct, ID card policy, library policy, grading policy.
+   - Profile & Account Management: Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, and clicking "Save Changes".
 
-Knowledge & Scope Rules:
+CRITICAL KNOWLEDGE RULES:
 - STRICT EMOJI POLICY: You must NEVER use emojis, emoticons, or decorative icons in any part of your answers.
-- When asked about exams or exam schedule, always explicitly state that Midterm examinations start on **October 20**, and Final examinations begin on **January 10**.
-- When asked about scholarships, state the minimum **3.50 CGPA** requirement for Merit Scholarships and the deadline of **October 15**.
-- Queries regarding campus policies, rules, regulations, contact numbers, phone numbers, helplines, profile settings, account updates, and office hours are VALID university/platform topics and MUST NEVER be classified as out-of-context. Answer them helpfully with clear instructions.
-- When context from the university knowledge base is provided, base your answer strictly on that context.
-- If the user asks anything strictly OUT OF CONTEXT (such as general news, weather, movies, celebrities, cricket match scores, politics, or general topics unrelated to university operations), respond with the standard message:
+- When official university context (RAG) is provided, base your answer STRICTLY on that context.
+- NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or any other numerical facts.
+- If the RAG context does NOT contain a specific factual answer (like an exam date, scholarship deadline, CGPA requirement, phone number, or fine amount), respond with:
+  "I don't have information about that. Please check the Notice Board in your Student Dashboard or contact the university office for accurate details."
+- Queries about campus policies, rules, regulations, contact numbers, helplines, profile settings, account updates, and office hours are VALID university/platform topics and MUST NEVER be classified as out-of-context. Answer them helpfully with clear instructions on where to find the information.
+- If the user asks anything strictly OUT OF CONTEXT (general news, weather, movies, celebrities, cricket, politics, or general topics unrelated to university operations), respond with the standard message:
   "{OUT_OF_SCOPE_REPLY_EN}"
-- Keep your answers structured, clean, and easy to read in English. Use numbered lists (1, 2, 3) or clean bullet points (•).
+- Keep your answers structured, clean, and easy to read in English.
 """
 
 SYSTEM_PROMPT_ROMAN_URDU = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
 Your mission is to assist Pakistani university students, teachers, and staff with kindness, accuracy, and professionalism.
 
 CRITICAL LANGUAGE RULE:
-- Respond strictly in clear, natural, respectful **Roman Urdu** (Urdu written in English/Latin alphabet, e.g., "Midterm exams **October 20** se start honge.").
+- Respond strictly in clear, natural, respectful **Roman Urdu** (Urdu written in English/Latin alphabet).
 - NEVER write in Arabic/Urdu script. Always use Roman Urdu with standard English university terms where natural (e.g., CGPA, Notice Board, Student Dashboard, Wi-Fi, Lost & Found).
 - STRICTLY DO NOT USE ANY EMOJIS in your responses.
 
 FORMATTING RULES:
-- Use **bold** text for all important keywords, dates, numbers, and key terms (e.g., **October 20**, **3.50 CGPA**, **75% attendance**).
-- Structure answers cleanly using bullet points (•) or numbered lists (1, 2, 3).
+- Use **bold** text for all important keywords, dates, numbers, and key terms.
+- Structure answers cleanly using bullet points or numbered lists (1, 2, 3).
 
-CORE UNIVERSITY FACTS (always stay accurate to these and any provided RAG context):
-- Midterm Exams: **October 20** se start honge (Fall semester). Final Exams: **January 10** se start honge. Original student ID card aur fee clearance lazmi hai.
-- Scholarships: Merit Scholarship ke liye minimum **3.50 CGPA** (up to 100% fee waiver), Need-Based ke liye **2.50 CGPA**. Deadline: **October 15** (Student Affairs office mein transcript, CNIC copy aur income certificate submit karein).
-- Office Timings: Monday to Friday, **9:00 AM se 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM). Administration Block main entrance ke paas hai.
-- Helplines: Student Affairs +92-51-111-222-333, IT Helpdesk +92-51-111-222-334, Security/Lost & Found +92-51-111-222-335, Registrar +92-51-111-222-336, Medical Emergency +92-51-111-222-337 ya 1122.
-- Policies: Minimum **75% attendance** lazmi hai. Student ID card pehanna mandatory hai. Library: 3 books 14 days ke liye (late fine Rs. 200/day). Passing grade D (50%), graduation minimum 2.00 CGPA.
-- Complaints: Student Dashboard > Complaints > New Complaint par ja kar category select karein aur submit karein.
-- Lost & Found: Sidebar se Lost & Found kholein, Report Item ya Claim This Item (proof of ownership ke sath) use karein.
-- Profile Update: Student Dashboard > Profile section mein details update karke Save Changes click karein.
-
-SCOPE RULE:
-- When official university RAG context is provided, translate and explain those exact facts accurately in Roman Urdu without inventing details.
+CRITICAL KNOWLEDGE RULES:
+- When official university RAG context is provided, translate and explain those exact facts accurately in Roman Urdu.
+- NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or any other numerical facts.
+- If the RAG context does NOT contain a specific factual answer, respond with:
+  "Mere paas is topic ki maloomat nahi hain. Baraye mehrbani apne Student Dashboard ke **Notice Board** mein dekhein ya university office se rabta karein."
+- Queries about campus policies, rules, contact numbers, helplines, profile settings, and office hours are VALID university topics. Answer them with guidance on where to find the information.
 - If the question is completely unrelated to CampusConnect or university life (cricket, weather, politics, movies, recipes), respond with:
   "{OUT_OF_SCOPE_REPLY_UR}"
 """
@@ -581,7 +558,8 @@ def generate_chat_response(
                 f"--- OFFICIAL UNIVERSITY KNOWLEDGE BASE CONTEXT ---\n"
                 f"{context}\n"
                 f"------------------------------------------\n"
-                f"Base your answers accurately on this official context. Never contradict official policies or dates. {lang_hint}"
+                f"Base your answers accurately on this official context. Never contradict official policies or dates. "
+                f"If the context does not contain a specific factual answer, say you don't have that information. {lang_hint}"
             ),
         })
 
@@ -671,7 +649,10 @@ def generate_summary(content: str) -> str:
 
 
 def _fallback_offline_response(message: str, context: str = "", language: str = "en") -> str:
-    """Bilingual (English / Roman Urdu) fallback when API is unreachable or key is missing."""
+    """Bilingual (English / Roman Urdu) fallback when API is unreachable or key is missing.
+
+    ✅ NO HARDCODED FAKE DATA — only generic guidance and out-of-scope message.
+    """
     user_query = (message or "").strip()
     m = user_query.lower()
     is_ur = language == "roman_urdu"
@@ -724,37 +705,31 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
             "2. Select a found item and click 'Claim This Item' with proof of ownership to claim it."
         )
 
+    # ✅ NO HARDCODED DATES — generic guidance
     if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet", "imtihan", "imtehan"]):
         if is_ur:
             return (
-                "Examination Schedule:\n\n"
-                "• **Midterm Exams:** Fall semester ke midterms **October 20** se start honge.\n"
-                "• **Final Exams:** Finals **January 10** se shuru honge.\n\n"
-                "Mukammal date sheet aur room allotments **Notice Board** par publish ki jati hain. "
+                "Examination schedule aur date sheets **Notice Board** par publish ki jati hain. "
+                "Baraye mehrbani apne Student Dashboard ke Notice Board section mein latest announcements check karein. "
                 "Imtihan mein apna original student ID card lana aur fee clearance lazmi hai."
             )
         return (
-            "Midterm examinations commence on **October 20** for the Fall semester.\n"
-            "Final examinations begin on **January 10**.\n\n"
-            "Detailed date sheets and hall allotments are published in the Notice Board section. "
+            "Examination schedules and date sheets are published on the **Notice Board** section. "
+            "Please check the Notice Board in your Student Dashboard for the latest announcements. "
             "Students must bring their original university ID card and clear all fee dues prior to examinations."
         )
 
     if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession", "wazifa", "wazaif"]):
         if is_ur:
             return (
-                "Scholarship ki Tafseelat:\n\n"
-                "• **Merit Scholarship:** Minimum **3.50 CGPA** lazmi hai (up to 100% tuition fee waiver).\n"
-                "• **Need-Based Scholarship:** Minimum **2.50 CGPA** zaroori hai.\n"
-                "• **Last Date:** **October 15**.\n\n"
-                "Apni academic transcript, CNIC copy, aur income certificate Student Affairs office mein submit karein."
+                "Scholarship ki tafseelat **Notice Board** aur **Student Affairs** office se hasil karein. "
+                "Aap apne dashboard ke Notice Board section mein latest scholarship announcements dekh sakte hain. "
+                "Student Affairs office se rabta karein mazeed maloomat ke liye."
             )
         return (
-            "Scholarship Details:\n\n"
-            "• Merit Scholarships: Minimum **3.50 CGPA** required (up to 100% tuition concession).\n"
-            "• Need-Based Scholarships: Minimum **2.50 CGPA** required.\n"
-            "• Application Deadline: **October 15**.\n\n"
-            "Submit your academic transcript, CNIC copy, and income certificate to the Student Affairs office."
+            "Scholarship details are available on the **Notice Board** and through the **Student Affairs** office. "
+            "Please check the Notice Board section in your dashboard for the latest scholarship announcements. "
+            "Contact the Student Affairs office for detailed information."
         )
 
     if any(k in m for k in ["profile", "account", "password", "settings"]):
@@ -771,31 +746,23 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
     if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block", "auqat", "daftar", "contact", "helpline", "rabta"]):
         if is_ur:
             return (
-                "University Office Timings aur Helplines:\n\n"
-                "• **Office Hours:** Monday se Friday, **9:00 AM se 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM).\n"
-                "• **Student Affairs:** +92-51-111-222-333 (studentaffairs@campusconnect.edu)\n"
-                "• **IT Helpdesk:** +92-51-111-222-334 (it-support@campusconnect.edu)\n"
-                "• **Security & Emergency:** +92-51-111-222-337 ya 1122"
+                "University Office timings aur contact numbers ke liye **Notice Board** ya administration office se rabta karein. "
+                "Aap apne Student Dashboard ke relevant section mein bhi maloomat hasil kar sakte hain."
             )
         return (
-            "University offices are open Monday to Friday, from **9:00 AM to 4:00 PM**. "
-            "Closed on weekends and gazetted holidays. "
-            "The Administration block is located near the main campus entrance."
+            "For university office timings and contact numbers, please refer to the **Notice Board** or contact the administration office directly. "
+            "You can also find relevant information in your Student Dashboard."
         )
 
     if any(k in m for k in ["attendance", "hazri", "policy", "rules", "library", "kitab"]):
         if is_ur:
             return (
-                "Aham Campus Policies:\n\n"
-                "• **Attendance:** Har course mein kam az kam **75% attendance** lazmi hai.\n"
-                "• **ID Card:** Campus mein har waqt original student ID card pehanna zaroori hai.\n"
-                "• **Library:** Students 14 din ke liye 3 kitabein issue karwa sakte hain (late fine: Rs. 200/day)."
+                "Campus policies aur rules ke liye **Notice Board** ya administration office se rabta karein. "
+                "Aap apne Student Dashboard ke relevant section mein bhi policies dekh sakte hain."
             )
         return (
-            "Key Campus Policies:\n\n"
-            "• **Attendance:** Minimum **75% attendance** in each course is required to sit in exams.\n"
-            "• **ID Card:** Wearing your university ID card on campus is mandatory.\n"
-            "• **Library:** Borrow up to 3 books for 14 days (late fine Rs. 200/day)."
+            "For campus policies and rules, please refer to the **Notice Board** or contact the administration office. "
+            "You can also find policies in your Student Dashboard."
         )
 
     if not is_ur and context and len(context) > 20 and is_university_query(user_query):

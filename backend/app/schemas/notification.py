@@ -1,11 +1,13 @@
 from typing import Optional
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class NotificationCreate(BaseModel):
-    title: str
-    message: str
+    # ✅ FIX: user_id now required (no default to admin)
+    user_id: int = Field(..., description="Target user ID (required)")
+    title: str = Field(..., min_length=1, max_length=255)
+    message: str = Field(..., min_length=1)
     link: Optional[str] = None
 
 

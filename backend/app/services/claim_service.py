@@ -8,10 +8,16 @@ from app.models.lost_found import LostFound
 # ============================================================
 def _serialize(claim: Claim) -> dict:
     """Convert Claim model → API response."""
+    # ✅ Resolve claimant name from relationship
+    claimant_name = None
+    if claim.claimant:
+        claimant_name = claim.claimant.name
+
     return {
         "id": claim.id,
         "itemId": claim.item_id,
         "claimantId": claim.claimant_id,
+        "claimantName": claimant_name,  # ✅ ADDED
         "message": claim.message,
         "status": claim.status,
         "createdAt": claim.created_at,

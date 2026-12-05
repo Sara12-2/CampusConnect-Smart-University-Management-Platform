@@ -67,7 +67,7 @@ def register_user(db: Session, data: dict):
         name=data["name"],
         email=data["email"].lower(),
         password_hash=hash_password(data["password"]),
-        role=_parse_role(data.get("role")),  # ✅ enum conversion
+        role=_parse_role(data.get("role")),
         department=data.get("department"),
         semester=data.get("semester"),
         is_active=True,
@@ -109,13 +109,19 @@ def update_user(db: Session, user_id: int, data: dict):
     if not user:
         return None
 
+    # ✅ SECURITY: role is NEVER updatable via this function
+    # Only admins can change roles via dedicated admin endpoint
+    PROTECTED_FIELDS = {"role", "is_active", "email"}
+
     for key, value in data.items():
+        if key in PROTECTED_FIELDS:
+            # ✅ Skip protected fields silently
+            continue
+
         if key == "password" and value:
             user.password_hash = hash_password(value)
         elif key == "password":
             continue
-        elif key == "role" and value:
-            user.role = _parse_role(value)
         elif value is not None and hasattr(user, key):
             setattr(user, key, value)
 

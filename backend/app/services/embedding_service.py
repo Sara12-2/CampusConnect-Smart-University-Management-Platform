@@ -1,7 +1,7 @@
 """CampusConnect Embedding Service.
 
 Converts textual documents, questions, and chunks into dense numerical vectors
-using Google Gemini's text-embedding-004 model.
+using Google Gemini's text-embedding-004 model (or local fallback).
 """
 
 import os
@@ -29,7 +29,6 @@ def _pseudo_embedding(text: str, dim: int = DEFAULT_EMBEDDING_DIM) -> List[float
         b = h[i % len(h)]
         val = ((b + (i * 31) % 256) / 255.0) * 2.0 - 1.0
         vec.append(round(val, 6))
-    # Normalize
     norm = sum(x * x for x in vec) ** 0.5
     if norm > 0:
         vec = [round(x / norm, 6) for x in vec]
@@ -44,7 +43,6 @@ def get_embedding(text: str) -> List[float]:
 
     api_key = _get_api_key()
     if api_key:
-        # Try google-genai SDK
         try:
             from google import genai  # type: ignore
 
@@ -61,7 +59,6 @@ def get_embedding(text: str) -> List[float]:
         except Exception as exc:
             logger.debug(f"google.genai embedding error: {exc}. Trying fallback...")
 
-        # Try google.generativeai SDK if installed
         try:
             import google.generativeai as legacy_genai  # type: ignore
 
@@ -77,20 +74,22 @@ def get_embedding(text: str) -> List[float]:
         except Exception as exc:
             logger.debug(f"legacy google.generativeai embedding error: {exc}")
 
-
     return _pseudo_embedding(clean_text)
 
 
 def get_embeddings(texts: List[str]) -> List[List[float]]:
-    """Generate embedding vectors for a batch of text strings."""
+    """Generate embedding vectors for a batch of text strings.
+
+    ✅ FIX: If batch API fails, falls back to pseudo embeddings (NOT per-item API calls).
+    This prevents rate-limiting when many docs fail at once.
+    """
     if not texts:
         return []
 
     api_key = _get_api_key()
     if api_key:
         try:
-            # pyrefly: ignore[missing-import]
-            from google import genai
+            from google import genai  # type: ignore
 
             client = genai.Client(api_key=api_key)
             model_name = getattr(settings, "embedding_model", "text-embedding-004")
@@ -101,6 +100,12 @@ def get_embeddings(texts: List[str]) -> List[List[float]]:
             if hasattr(result, "embeddings") and result.embeddings:
                 return [list(e.values) for e in result.embeddings]
         except Exception as exc:
-            logger.debug(f"Batch embedding failed ({exc}). Falling back to per-item...")
+            logger.warning(
+                f"Batch embedding failed ({exc}). "
+                f"Falling back to pseudo embeddings for {len(texts)} items (NO API calls)."
+            )
+            # ✅ Use pseudo embeddings for ALL items — no per-item API calls
+            return [_pseudo_embedding(t) for t in texts]
 
-    return [get_embedding(t) for t in texts]
+    # No API key — pseudo embeddings
+    return [_pseudo_embedding(t) for t in texts]

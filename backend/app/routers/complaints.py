@@ -3,13 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers.auth import get_current_user, require_admin
-
 from app.schemas.complaint import (
     ComplaintCreate,
     ComplaintResponse,
     ComplaintUpdate,
 )
-
 from app.services.complaint_service import (
     create_complaint,
     delete_complaint,
@@ -18,6 +16,9 @@ from app.services.complaint_service import (
     update_complaint,
 )
 
+# ✅ Notification imports add karein
+from app.services.notification_service import create_notification
+from app.schemas.notification import NotificationCreate
 
 router = APIRouter(
     prefix="/api/complaints",
@@ -66,7 +67,6 @@ def get_single_complaint(
             detail="Complaint not found",
         )
 
-    # ✅ Safe access — .get() se KeyError nahi aayega
     if user["role"] != "admin":
         owner_id = complaint.get("studentId")
         if owner_id is None or int(owner_id) != int(user["id"]):
@@ -87,7 +87,21 @@ def create_new_complaint(
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return create_complaint(db, data, user)
+    complaint = create_complaint(db, data, user)
+
+    # ✅ REAL NOTIFICATION: Student ko notification bhejein
+    try:
+        notif = NotificationCreate(
+            user_id=int(user["id"]),
+            title="Complaint Submitted Successfully",
+            message=f"Your complaint '{data.title}' has been submitted. We will look into it shortly.",
+            link="/student/complaints"
+        )
+        create_notification(db, notif)
+    except Exception as e:
+        print(f"Failed to create notification: {e}")
+
+    return complaint
 
 
 # ============================================================
@@ -97,7 +111,7 @@ def create_new_complaint(
 def edit_complaint(
     complaint_id: int,
     data: ComplaintUpdate,
-    _: dict = Depends(require_admin),
+    admin: dict = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     complaint = update_complaint(db, complaint_id, data)
@@ -106,6 +120,22 @@ def edit_complaint(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Complaint not found",
         )
+
+    # ✅ REAL NOTIFICATION: Agar status change hua ho to student ko notification bhejein
+    if data.status:
+        try:
+            target_user_id = complaint.get("studentId")
+            if target_user_id:
+                notif = NotificationCreate(
+                    user_id=int(target_user_id),
+                    title="Complaint Status Updated",
+                    message=f"Your complaint status has been changed to '{data.status}'.",
+                    link="/student/complaints"
+                )
+                create_notification(db, notif)
+        except Exception as e:
+            print(f"Failed to create notification: {e}")
+
     return complaint
 
 

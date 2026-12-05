@@ -31,14 +31,21 @@ class UserLogin(BaseModel):
 
 
 # ============================================================
-# Update
+# Update — whitelist only
 # ============================================================
 class UserUpdate(BaseModel):
+    # ✅ ONLY these fields can be updated by user
     name: Optional[str] = Field(default=None, min_length=2, max_length=100)
     department: Optional[str] = None
     semester: Optional[int] = Field(default=None, ge=1, le=8)
     avatar: Optional[str] = None
     password: Optional[str] = Field(default=None, min_length=6, max_length=100)
+
+    # ❌ NO role, NO is_active, NO email — protected
+
+    model_config = {
+        "extra": "forbid",  # ✅ Reject any extra fields
+    }
 
 
 # ============================================================
@@ -48,14 +55,14 @@ class UserResponse(BaseModel):
     id: int
     name: str
     email: EmailStr
-    role: Literal["student", "staff", "admin"]  # ← staff added
+    role: Literal["student", "staff", "admin"]
     department: Optional[str] = None
     semester: Optional[int] = None
     avatar: Optional[str] = None
     is_active: bool
 
     class Config:
-        from_attributes = True  # ← SQLAlchemy → Pydantic
+        from_attributes = True
 
 
 # ============================================================
