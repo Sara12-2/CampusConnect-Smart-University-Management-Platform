@@ -42,12 +42,16 @@ def chat_endpoint(request: ChatRequest) -> ChatResponse:
         message=request.message,
         use_rag=request.use_rag,
         history=history_dicts,
+        language=request.language,
     )
 
     return ChatResponse(
         reply=result.get("reply", ""),
         sources=result.get("sources", []),
         mode=result.get("mode", "rag" if request.use_rag else "simple"),
+        language=result.get("language", "en"),
+        follow_ups=result.get("follow_ups", []),
+        action_topic=result.get("action_topic"),
     )
 
 
