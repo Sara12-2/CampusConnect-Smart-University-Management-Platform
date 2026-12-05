@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -10,8 +10,9 @@ import {
   ArrowRight, Loader2, UserCheck,
 } from "lucide-react";
 import { formatDate, cn } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
 type ComplaintStatus = "submitted" | "assigned" | "in-progress" | "resolved";
 type FilterType = "all" | ComplaintStatus;
@@ -39,7 +40,7 @@ const statusConfig: Record<
 > = {
   submitted: { icon: CircleDot, label: "Submitted", bg: "bg-[#f8faf9]", text: "text-[#5a6e63]", border: "border-[#e2ebe6]", bar: "bg-[#5a6e63]" },
   assigned: { icon: User, label: "Assigned", bg: "bg-[#eaf6ee]", text: "text-[#227736]", border: "border-[#c8e6d1]", bar: "bg-[#227736]" },
-  "in-progress": { icon: Clock, label: "In Progress", bg: "bg-[#fdf7ef]", text: "text-[#b86b0a]", border: "border-[#f4a228]/30", bar: "bg-[#f4a228]" },
+  "in-progress": { icon: Clock, label: "In Progress", bg: "bg-[#fdf2e3]", text: "text-[#B45A0B]", border: "border-[#E67E22]/40", bar: "bg-[#E67E22]" },
   resolved: { icon: CheckCircle2, label: "Resolved", bg: "bg-[#eaf6ee]", text: "text-[#227736]", border: "border-[#c8e6d1]", bar: "bg-[#227736]" },
 };
 
@@ -52,10 +53,101 @@ const filterTabs: { id: FilterType; label: string }[] = [
 ];
 
 const STAFF_LIST = ["IT Support", "Maintenance", "Electrician", "Network Admin"];
+const STATUS_OPTIONS: { value: ComplaintStatus; label: string }[] = [
+  { value: "submitted", label: "Submitted" },
+  { value: "assigned", label: "Assigned" },
+  { value: "in-progress", label: "In Progress" },
+  { value: "resolved", label: "Resolved" },
+];
+
+/* ============================================================
+   CUSTOM DROPDOWN (No Blue Color)
+   ============================================================ */
+function CustomDropdown({
+  value,
+  options,
+  onChange,
+  placeholder = "Select",
+  disabled = false,
+  widthClass = "min-w-[130px]",
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (val: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  widthClass?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedLabel = options.find((o) => o.value === value)?.label || placeholder;
+
+  return (
+    <div className={cn("relative", widthClass)} ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        disabled={disabled}
+        className={cn(
+          "w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-bold rounded-lg border border-[#e2ebe6] bg-white text-[#0f1d17] transition-all",
+          isOpen ? "border-[#227736] ring-2 ring-[#227736]/10" : "hover:border-[#227736]/40",
+          disabled && "opacity-60 cursor-not-allowed"
+        )}
+      >
+        <span className="truncate">{selectedLabel}</span>
+        <ChevronDown size={12} className={cn("text-[#5a6e63] transition-transform duration-200", isOpen && "rotate-180")} />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -5 }}
+            className="absolute z-50 w-full mt-1.5 bg-white border border-[#e2ebe6] rounded-xl shadow-xl overflow-hidden min-w-[140px]"
+          >
+            <ul className="max-h-56 overflow-y-auto py-1">
+              {options.map((opt) => (
+                <li
+                  key={opt.value}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                  }}
+                  className={cn(
+                    "px-3 py-2 text-xs cursor-pointer transition-colors flex items-center justify-between",
+                    value === opt.value
+                      ? "bg-[#eaf6ee] text-[#227736] font-bold"
+                      : "text-[#0f1d17] hover:bg-[#eaf6ee] hover:text-[#227736]"
+                  )}
+                >
+                  {opt.label}
+                  {value === opt.value && <CheckCircle2 size={12} className="text-[#227736]" />}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export default function AdminComplaints() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
+  const toastIdRef = useRef(0);
   
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
@@ -65,7 +157,8 @@ export default function AdminComplaints() {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const pushToast = (type: Toast["type"], message: string) => {
-    const id = Date.now();
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200);
   };
@@ -141,7 +234,6 @@ export default function AdminComplaints() {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        // Backend expects assignedTo in snake_case or camelCase depending on schema
         body: JSON.stringify({ assignedTo: staff, status: "assigned" }),
       });
 
@@ -176,10 +268,10 @@ export default function AdminComplaints() {
   }, [complaints, filter, search]);
 
   const stats = [
-    { id: "all" as FilterType, label: "Total", value: complaints.length, icon: Inbox },
-    { id: "submitted" as FilterType, label: "Submitted", value: complaints.filter((c) => c.status === "submitted").length, icon: CircleDot },
-    { id: "in-progress" as FilterType, label: "In Progress", value: complaints.filter((c) => c.status === "in-progress").length, icon: Clock },
-    { id: "resolved" as FilterType, label: "Resolved", value: complaints.filter((c) => c.status === "resolved").length, icon: CheckCircle2 },
+    { id: "all" as FilterType, label: "Total", value: complaints.length, icon: Inbox, color: "text-[#0f1d17]", bg: "bg-[#f8faf9]", accent: false },
+    { id: "submitted" as FilterType, label: "Submitted", value: complaints.filter((c) => c.status === "submitted").length, icon: CircleDot, color: "text-[#5a6e63]", bg: "bg-[#f8faf9]", accent: false },
+    { id: "in-progress" as FilterType, label: "In Progress", value: complaints.filter((c) => c.status === "in-progress").length, icon: Clock, color: "text-[#E67E22]", bg: "bg-[#fdf2e3]", accent: true },
+    { id: "resolved" as FilterType, label: "Resolved", value: complaints.filter((c) => c.status === "resolved").length, icon: CheckCircle2, color: "text-[#227736]", bg: "bg-[#eaf6ee]", accent: false },
   ];
 
   if (loading) {
@@ -187,7 +279,7 @@ export default function AdminComplaints() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-10">
+    <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {/* TOASTS */}
       <div className="fixed top-4 right-4 z-50 space-y-2 pointer-events-none" aria-live="polite">
         <AnimatePresence>
@@ -201,90 +293,176 @@ export default function AdminComplaints() {
       </div>
 
       {/* HEADER */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#e2ebe6]">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eaf6ee] border border-[#c8e6d1] mb-3">
-            <Wrench size={11} className="text-[#227736]" />
+            <Wrench size={12} className="text-[#227736]" />
             <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-[#227736]">Issue Management</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-[#0f1d17] tracking-tight">Manage Complaints</h1>
-          <p className="text-sm text-[#5a6e63] mt-1">Review, assign, and resolve campus issues reported by students.</p>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-[#0f1d17] tracking-tight flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#227736] to-[#28a745] flex items-center justify-center shadow-lg shadow-[#227736]/25">
+              <MessageSquare size={18} className="text-white" />
+            </div>
+            Manage Complaints
+          </h1>
+          <p className="text-sm text-[#5a6e63] mt-2">Review, assign, and resolve campus issues reported by students.</p>
         </div>
-      </div>
+      </motion.div>
 
       {/* STATS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {stats.map((s) => {
+        {stats.map((s, i) => {
           const Icon = s.icon;
           const isActive = filter === s.id;
           return (
-            <motion.button key={s.id} onClick={() => setFilter(s.id)} className={cn("text-left bg-white rounded-2xl border p-4 transition-all", isActive ? "border-[#227736] shadow-md" : "border-[#e2ebe6]")}>
-              <div className="w-8 h-8 rounded-lg bg-[#eaf6ee] flex items-center justify-center mb-2"><Icon size={14} className="text-[#227736]" /></div>
+            <motion.button
+              key={s.id}
+              onClick={() => setFilter(s.id)}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              whileHover={shouldReduceMotion ? {} : { y: -3 }}
+              className={cn(
+                "text-left bg-white rounded-2xl border-2 p-4 transition-all",
+                isActive
+                  ? s.accent ? "border-[#E67E22] shadow-md shadow-[#E67E22]/10" : "border-[#227736] shadow-md shadow-[#227736]/10"
+                  : "border-[#e2ebe6] hover:border-[#227736]/40"
+              )}
+            >
+              <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center mb-3 shadow-sm", s.bg, s.color)}>
+                <Icon size={16} />
+              </div>
               <p className="text-2xl font-extrabold text-[#0f1d17]">{s.value}</p>
-              <p className="text-[10px] text-[#5a6e63] font-bold uppercase mt-0.5">{s.label}</p>
+              <p className="text-[10px] text-[#5a6e63] font-bold uppercase tracking-wider mt-1">{s.label}</p>
             </motion.button>
           );
         })}
       </div>
 
       {/* SEARCH + FILTERS */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-center">
+      <div className="rounded-2xl border border-[#e2ebe6] bg-white p-3 md:p-4 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
         <div className="relative flex-1">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63]" />
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by title, student, or category..." className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border border-[#e2ebe6] outline-none focus:border-[#227736]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by title, student, or category..."
+            className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] outline-none focus:border-[#227736] focus:bg-white transition-all"
+          />
+          {search && (
+            <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#5a6e63] hover:text-[#227736]">
+              <X size={13} />
+            </button>
+          )}
         </div>
-        <div className="flex items-center gap-1 p-1 bg-white border border-[#e2ebe6] rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#f8faf9] border border-[#e2ebe6] rounded-xl overflow-x-auto shrink-0">
           {filterTabs.map((tab) => (
-            <button key={tab.id} onClick={() => setFilter(tab.id)} className={cn("px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap", filter === tab.id ? "bg-[#227736] text-white" : "text-[#5a6e63]")}>{tab.label}</button>
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={cn(
+                "px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap transition-all",
+                filter === tab.id
+                  ? "bg-[#227736] text-white shadow-sm shadow-[#227736]/20"
+                  : "text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736]"
+              )}
+            >
+              {tab.label}
+            </button>
           ))}
         </div>
       </div>
 
       {/* LIST */}
       {filtered.length === 0 ? (
-        <div className="text-center py-16 bg-[#f8faf9] rounded-2xl border border-dashed border-[#e2ebe6]">
-          <Inbox size={26} className="mx-auto text-[#227736] mb-4" />
+        <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-[#e2ebe6]">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#eaf6ee] flex items-center justify-center mb-4">
+            <Inbox size={28} className="text-[#227736]" />
+          </div>
           <h3 className="font-bold text-[#0f1d17]">No complaints found</h3>
+          <p className="text-sm text-[#5a6e63] mt-1">Try changing the filters or search query.</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((c) => {
-            const cfg = statusConfig[c.status] || statusConfig.submitted;
-            const StatusIcon = cfg.icon;
-            const isProcessing = processingId === c.id;
+        <div className="space-y-4">
+          <AnimatePresence>
+            {filtered.map((c, i) => {
+              const cfg = statusConfig[c.status] || statusConfig.submitted;
+              const StatusIcon = cfg.icon;
+              const isProcessing = processingId === c.id;
 
-            return (
-              <div key={c.id} className="bg-white rounded-2xl border border-[#e2ebe6] p-4 flex flex-col lg:flex-row lg:items-center gap-4">
-                <div className="flex items-center gap-4 lg:w-1/3 shrink-0">
-                  <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center border", cfg.bg, cfg.border, cfg.text)}><MessageSquare size={17} /></div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-[#0f1d17] text-sm truncate">{c.title}</h3>
-                    <p className="text-[11px] text-[#5a6e63] mt-0.5 flex items-center gap-1"><User size={10} /> {c.studentName}</p>
+              return (
+                <motion.div
+                  key={c.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: i * 0.05 }}
+                  whileHover={shouldReduceMotion ? {} : { y: -4, scale: 1.01 }}
+                  className="group relative bg-white rounded-2xl border border-[#e2ebe6] hover:border-[#227736]/40 shadow-sm hover:shadow-xl transition-all overflow-hidden flex flex-col lg:flex-row"
+                >
+                  {/* Top gradient bar for mobile, left bar for desktop */}
+                  <span className={cn("absolute top-0 left-0 right-0 h-1 lg:h-full lg:w-1.5 lg:top-0 lg:bottom-0", cfg.bar)} />
+
+                  <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-5 lg:pl-6 flex-1">
+                    {/* Left: User & Title */}
+                    <div className="flex items-start gap-3 lg:w-1/3 shrink-0">
+                      <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center border shrink-0", cfg.bg, cfg.border, cfg.text)}>
+                        <StatusIcon size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-[#0f1d17] text-sm truncate group-hover:text-[#227736] transition-colors">{c.title}</h3>
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-[#5a6e63]">
+                          <span className="flex items-center gap-1"><User size={10} /> {c.studentName}</span>
+                          <span className="w-1 h-1 rounded-full bg-[#5a6e63]/40" />
+                          <span className="flex items-center gap-1"><Calendar size={10} /> {formatDate(c.createdAt)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Middle: Description */}
+                    <div className="flex-1 px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#e2ebe6]">
+                      <p className="text-xs text-[#5a6e63] line-clamp-2 leading-relaxed">{c.description}</p>
+                      <div className="flex items-center gap-1.5 mt-2">
+                        <Tag size={10} className="text-[#227736]" />
+                        <span className="text-[9px] font-bold text-[#227736] bg-[#eaf6ee] px-1.5 py-0.5 rounded-full uppercase tracking-wider">{c.category}</span>
+                      </div>
+                    </div>
+
+                    {/* Right: Actions (Custom Dropdowns) */}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 lg:ml-auto">
+                      {/* Assign Dropdown */}
+                      {!c.assignedTo && c.status !== "resolved" && (
+                        <CustomDropdown
+                          value=""
+                          placeholder="Assign..."
+                          options={STAFF_LIST.map((s) => ({ value: s, label: s }))}
+                          onChange={(val) => val && handleAssignStaff(c.id, val)}
+                          disabled={isProcessing}
+                        />
+                      )}
+
+                      {/* Status Dropdown */}
+                      <CustomDropdown
+                        value={c.status}
+                        options={STATUS_OPTIONS}
+                        onChange={(val) => handleStatusChange(c.id, val as ComplaintStatus)}
+                        disabled={isProcessing}
+                      />
+
+                      {/* View Link */}
+                      <Link
+                        href={`/admin/complaints/${c.id}`}
+                        className="w-9 h-9 rounded-xl bg-[#eaf6ee] text-[#227736] flex items-center justify-center hover:bg-[#227736] hover:text-white transition-all"
+                      >
+                        <ArrowRight size={16} />
+                      </Link>
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex-1 px-4 py-2 rounded-lg bg-[#f8faf9] border border-[#e2ebe6]">
-                  <p className="text-[11px] text-[#5a6e63] line-clamp-2">{c.description}</p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 ml-auto">
-                  {!c.assignedTo && c.status !== "resolved" && (
-                    <select onChange={(e) => e.target.value && handleAssignStaff(c.id, e.target.value)} disabled={isProcessing} className="text-xs font-bold rounded-lg border p-2 bg-white">
-                      <option value="">Assign...</option>
-                      {STAFF_LIST.map(s => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  )}
-                  <select value={c.status} onChange={(e) => handleStatusChange(c.id, e.target.value as ComplaintStatus)} disabled={isProcessing} className="text-xs font-bold rounded-lg border p-2 bg-white">
-                    <option value="submitted">Submitted</option>
-                    <option value="assigned">Assigned</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                  <Link href={`/admin/complaints/${c.id}`} className="p-2 text-[#227736]"><ArrowRight size={14} /></Link>
-                </div>
-              </div>
-            );
-          })}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
     </div>

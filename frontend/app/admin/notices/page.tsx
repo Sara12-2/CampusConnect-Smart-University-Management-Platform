@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Plus, Edit, Trash2, Pin, PinOff, Search, Bell, Calendar,
-  Sparkles, Filter, Eye, X, FileText, Clock, AlertTriangle,
+  Sparkles, Eye, X, FileText, Clock, AlertTriangle,
   TrendingUp, Building2, BookOpen, ChevronDown, Inbox,
   CheckCircle2, AlertCircle, Loader2,
 } from "lucide-react";
@@ -15,12 +15,13 @@ import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Modal from "@/components/ui/Modal";
 import { formatDate, daysLeft, cn } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 
 /* ============================================================
    CONFIG & TYPES
    ============================================================ */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
 type FilterTab = "all" | "pinned" | "exam" | "event" | "fee" | "urgent";
 
@@ -61,12 +62,16 @@ const categories = [
   { value: "urgent", label: "Urgent" },
 ];
 
-const categoryConfig: Record<string, { icon: typeof Bell; bg: string; text: string; border: string; bar: string; }> = {
-  exam: { icon: BookOpen, bg: "bg-[#fdf2e3]", text: "text-[#B45A0B]", border: "border-[#E67E22]/40", bar: "bg-[#E67E22]" },
-  event: { icon: Sparkles, bg: "bg-[#eaf6ee]", text: "text-[#227736]", border: "border-[#c8e6d1]", bar: "bg-[#227736]" },
-  fee: { icon: TrendingUp, bg: "bg-[#fdf2e3]", text: "text-[#B45A0B]", border: "border-[#E67E22]/40", bar: "bg-[#E67E22]" },
-  urgent: { icon: AlertTriangle, bg: "bg-[#fdeaea]", text: "text-[#dc3545]", border: "border-[#f5c2c7]", bar: "bg-[#dc3545]" },
-  general: { icon: FileText, bg: "bg-[#f8faf9]", text: "text-[#5a6e63]", border: "border-[#e2ebe6]", bar: "bg-[#5a6e63]" },
+const categoryConfig: Record<string, {
+  icon: typeof Bell;
+  bg: string; text: string; border: string; bar: string;
+  gradient: string;
+}> = {
+  exam: { icon: BookOpen, bg: "bg-[#fdf2e3]", text: "text-[#B45A0B]", border: "border-[#E67E22]/40", bar: "bg-[#E67E22]", gradient: "from-[#E67E22] to-[#D35400]" },
+  event: { icon: Sparkles, bg: "bg-[#eaf6ee]", text: "text-[#227736]", border: "border-[#c8e6d1]", bar: "bg-[#227736]", gradient: "from-[#227736] to-[#1c6430]" },
+  fee: { icon: TrendingUp, bg: "bg-[#fdf2e3]", text: "text-[#B45A0B]", border: "border-[#E67E22]/40", bar: "bg-[#E67E22]", gradient: "from-[#E67E22] to-[#D35400]" },
+  urgent: { icon: AlertTriangle, bg: "bg-[#fdeaea]", text: "text-[#dc3545]", border: "border-[#f5c2c7]", bar: "bg-[#dc3545]", gradient: "from-[#dc3545] to-[#b02a37]" },
+  general: { icon: FileText, bg: "bg-[#f8faf9]", text: "text-[#5a6e63]", border: "border-[#e2ebe6]", bar: "bg-[#5a6e63]", gradient: "from-[#5a6e63] to-[#3a4e43]" },
 };
 
 const emptyForm = {
@@ -91,12 +96,17 @@ const tabs: { value: FilterTab; label: string }[] = [
 export default function AdminNoticesPage() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
+  const toastIdRef = useRef(0);
 
   const [notices, setNotices] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterTab>("all");
   const [deptFilter, setDeptFilter] = useState("All");
+
+  // Custom Dropdown State
+  const [isDeptOpen, setIsDeptOpen] = useState(false);
+  const deptRef = useRef<HTMLDivElement>(null);
 
   const [editing, setEditing] = useState<Notice | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -111,12 +121,24 @@ export default function AdminNoticesPage() {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const pushToast = (type: Toast["type"], message: string) => {
-    const id = Date.now();
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200);
   };
 
-  // Fetch Notices on Load
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (deptRef.current && !deptRef.current.contains(event.target as Node)) {
+        setIsDeptOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Fetch Notices
   useEffect(() => {
     const fetchNotices = async () => {
       try {
@@ -125,14 +147,14 @@ export default function AdminNoticesPage() {
           router.push("/login");
           return;
         }
-        
+
         const res = await fetch(`${API_URL}/api/notices`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        
+
         if (!res.ok) throw new Error("Failed to fetch notices");
         const data = await res.json();
-        
+
         if (Array.isArray(data)) {
           setNotices(data);
         } else {
@@ -212,7 +234,7 @@ export default function AdminNoticesPage() {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       const summary = summaryPreview || generateSummary(form.content);
-      
+
       const payload = {
         title: form.title,
         content: form.content,
@@ -263,7 +285,7 @@ export default function AdminNoticesPage() {
 
       if (!res.ok) throw new Error("Failed to toggle pin");
       const updatedNotice = await res.json();
-      
+
       setNotices((prev) => prev.map((n) => (n.id === id ? updatedNotice : n)));
       pushToast("success", target?.pinned ? "Notice unpinned." : "Notice pinned.");
     } catch (err) {
@@ -282,7 +304,7 @@ export default function AdminNoticesPage() {
       });
 
       if (!res.ok) throw new Error("Failed to delete notice");
-      
+
       setNotices((prev) => prev.filter((n) => n.id !== deleteTarget.id));
       pushToast("success", "Notice deleted.");
       setDeleteTarget(null);
@@ -298,7 +320,7 @@ export default function AdminNoticesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {/* TOASTS */}
       <div className="fixed top-4 right-4 z-50 space-y-2 pointer-events-none" aria-live="polite">
         <AnimatePresence>
@@ -324,12 +346,14 @@ export default function AdminNoticesPage() {
             </div>
             Manage Notices
           </h1>
+          <p className="text-sm text-[#5a6e63] mt-2">Create, edit, pin, and manage university notices.</p>
         </div>
 
         <motion.button
           whileHover={shouldReduceMotion ? {} : { y: -3, scale: 1.02 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => router.push("/admin/notices/new")}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#227736] text-white text-sm font-bold shadow-lg"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#227736] to-[#1c6430] text-white text-sm font-bold shadow-lg shadow-[#227736]/25 hover:shadow-xl hover:shadow-[#227736]/40 transition-all"
         >
           <Plus size={16} /> New Notice
         </motion.button>
@@ -345,8 +369,20 @@ export default function AdminNoticesPage() {
         ].map((s, i) => {
           const Icon = s.icon;
           return (
-            <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="bg-white rounded-2xl border border-[#e2ebe6] p-5">
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3", s.accent ? "bg-[#fdf2e3] text-[#E67E22]" : "bg-[#eaf6ee] text-[#227736]")}><Icon size={18} /></div>
+            <motion.div
+              key={s.label}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              whileHover={shouldReduceMotion ? {} : { y: -3, scale: 1.02 }}
+              className={cn(
+                "bg-white rounded-2xl border-2 border-[#e2ebe6] p-5 transition-all",
+                s.accent ? "hover:border-[#E67E22]/50 hover:shadow-lg hover:shadow-[#E67E22]/10" : "hover:border-[#227736]/50 hover:shadow-lg hover:shadow-[#227736]/10"
+              )}
+            >
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3 shadow-sm", s.accent ? "bg-[#fdf2e3] text-[#E67E22]" : "bg-[#eaf6ee] text-[#227736]")}>
+                <Icon size={18} />
+              </div>
               <p className="text-2xl font-extrabold text-[#0f1d17]">{s.value}</p>
               <p className="text-xs text-[#5a6e63] mt-0.5 font-medium">{s.label}</p>
             </motion.div>
@@ -355,60 +391,219 @@ export default function AdminNoticesPage() {
       </div>
 
       {/* FILTERS */}
-      <div className="rounded-2xl border border-[#e2ebe6] bg-[#f8faf9] p-3 md:p-4">
+      <div className="rounded-2xl border border-[#e2ebe6] bg-white p-3 md:p-4 shadow-sm">
         <div className="grid md:grid-cols-3 gap-3">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63]" size={15} />
-            <input placeholder="Search notices..." value={query} onChange={(e) => setQuery(e.target.value)} className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border-2 border-[#e2ebe6] outline-none" />
+            <input
+              placeholder="Search notices by title, content, or department..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] outline-none focus:border-[#227736] focus:bg-white transition-all"
+            />
+            {query && (
+              <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#5a6e63] hover:text-[#227736]">
+                <X size={13} />
+              </button>
+            )}
           </div>
-          <div className="relative">
-            <Building2 size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63]" />
-            <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border-2 border-[#e2ebe6] appearance-none">
-              {departments.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-            </select>
-            <ChevronDown size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a6e63]" />
+          
+          {/* ✅ CUSTOM DROPDOWN (ONLY GREEN HOVER) */}
+          <div className="relative" ref={deptRef}>
+            <button
+              type="button"
+              onClick={() => setIsDeptOpen(!isDeptOpen)}
+              className="w-full flex items-center justify-between pl-10 pr-10 py-2.5 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] focus:border-[#227736] outline-none transition-all text-left font-medium text-[#0f1d17] cursor-pointer"
+            >
+              <Building2 size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63]" />
+              <span className="truncate">
+                {departments.find((d) => d.value === deptFilter)?.label || "All Departments"}
+              </span>
+              <ChevronDown
+                size={15}
+                className={cn("absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63] transition-transform duration-200", isDeptOpen && "rotate-180")}
+              />
+            </button>
+
+            <AnimatePresence>
+              {isDeptOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute z-30 w-full mt-2 bg-white border border-[#e2ebe6] rounded-xl shadow-xl overflow-hidden"
+                >
+                  <ul className="max-h-60 overflow-y-auto py-1">
+                    {departments.map((d) => (
+                      <li
+                        key={d.value}
+                        onClick={() => {
+                          setDeptFilter(d.value);
+                          setIsDeptOpen(false);
+                        }}
+                        className={cn(
+                          "px-4 py-2.5 text-sm cursor-pointer transition-colors flex items-center justify-between",
+                          deptFilter === d.value
+                            ? "bg-[#eaf6ee] text-[#227736] font-bold"
+                            : "text-[#0f1d17] hover:bg-[#eaf6ee] hover:text-[#227736]" 
+                            // ✅ ONLY GREEN HOVER
+                        )}
+                      >
+                        {d.label}
+                        {deptFilter === d.value && <CheckCircle2 size={14} className="text-[#227736]" />}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
+        
+        {/* TABS */}
         <div className="mt-4 flex items-center gap-2 flex-wrap">
           {tabs.map((t) => (
-            <button key={t.value} onClick={() => setFilter(t.value)} className={cn("px-3 py-1.5 text-xs font-bold rounded-lg", filter === t.value ? "bg-[#227736] text-white" : "bg-white text-[#5a6e63]")}>{t.label}</button>
+            <motion.button
+              key={t.value}
+              onClick={() => setFilter(t.value)}
+              whileHover={shouldReduceMotion ? {} : { y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              className={cn(
+                "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all",
+                filter === t.value
+                  ? "bg-[#227736] text-white shadow-md shadow-[#227736]/20"
+                  : "bg-[#f8faf9] text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736]"
+                  // ✅ TABS HOVER ONLY GREEN
+              )}
+            >
+              {t.label}
+            </motion.button>
           ))}
         </div>
       </div>
 
       {/* NOTICES LIST */}
       {filtered.length === 0 ? (
-        <div className="text-center py-16"><Inbox size={26} className="mx-auto text-[#227736] mb-4" /><h3 className="font-bold">No notices found</h3></div>
+        <div className="text-center py-20 bg-white rounded-2xl border border-[#e2ebe6]">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#eaf6ee] flex items-center justify-center mb-4">
+            <Inbox size={28} className="text-[#227736]" />
+          </div>
+          <h3 className="font-bold text-[#0f1d17]">No notices found</h3>
+          <p className="text-sm text-[#5a6e63] mt-1">Try changing the filters or create a new notice.</p>
+        </div>
       ) : (
-        <div className="grid lg:grid-cols-2 gap-4">
-          {filtered.map((n) => {
-            const cfg = categoryConfig[n.category] || categoryConfig.general;
-            return (
-              <div key={n.id} className="bg-white rounded-2xl border border-[#e2ebe6] p-5 relative">
-                <span className={cn("absolute left-0 top-0 bottom-0 w-1", cfg.bar)} />
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {n.pinned && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fdf2e3] text-[#B45A0B] border border-[#E67E22]/40 uppercase">Pinned</span>}
-                    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase", cfg.bg, cfg.text, cfg.border)}>{n.category}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border">{n.department}</span>
+        <div className="grid lg:grid-cols-2 gap-5">
+          <AnimatePresence>
+            {filtered.map((n, i) => {
+              const cfg = categoryConfig[n.category] || categoryConfig.general;
+              const Icon = cfg.icon;
+              return (
+                <motion.div
+                  key={n.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: i * 0.05 }}
+                  whileHover={shouldReduceMotion ? {} : { y: -4, scale: 1.01 }}
+                  className="group relative bg-white rounded-2xl border border-[#e2ebe6] hover:border-[#227736]/40 shadow-sm hover:shadow-xl transition-all overflow-hidden"
+                >
+                  {/* Top accent bar */}
+                  <div className={`h-1.5 bg-gradient-to-r ${cfg.gradient}`} />
+
+                  <div className="p-5">
+                    {/* Header: Badges + Actions */}
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {n.pinned && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fdf2e3] text-[#B45A0B] border border-[#E67E22]/40 uppercase">
+                            <Pin size={9} /> Pinned
+                          </span>
+                        )}
+                        <span className={cn("inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase", cfg.bg, cfg.text, cfg.border)}>
+                          <Icon size={10} /> {n.category}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#e2ebe6] text-[#5a6e63]">
+                          {n.department}
+                        </span>
+                      </div>
+
+                      {/* Action Buttons (styled, not just icons) */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          onClick={() => togglePin(n.id)}
+                          aria-label={n.pinned ? "Unpin" : "Pin"}
+                          className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
+                            n.pinned
+                              ? "bg-[#fdf2e3] text-[#E67E22] hover:bg-[#E67E22] hover:text-white"
+                              : "bg-[#f8faf9] text-[#5a6e63] hover:bg-[#E67E22] hover:text-white"
+                          )}
+                        >
+                          {n.pinned ? <PinOff size={13} /> : <Pin size={13} />}
+                        </button>
+                        <button
+                          onClick={() => setPreview(n)}
+                          aria-label="Preview"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#f8faf9] text-[#5a6e63] hover:bg-[#227736] hover:text-white transition-all"
+                        >
+                          <Eye size={13} />
+                        </button>
+                        <button
+                          onClick={() => openEdit(n)}
+                          aria-label="Edit"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#f8faf9] text-[#227736] hover:bg-[#227736] hover:text-white transition-all"
+                        >
+                          <Edit size={13} />
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(n)}
+                          aria-label="Delete"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#f8faf9] text-[#dc3545] hover:bg-[#dc3545] hover:text-white transition-all"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Title & Content */}
+                    <h3 className="font-bold text-[#0f1d17] text-base mb-1.5 line-clamp-2 group-hover:text-[#227736] transition-colors">
+                      {n.title}
+                    </h3>
+                    <p className="text-sm text-[#5a6e63] line-clamp-2 mb-3 leading-relaxed">{n.content}</p>
+
+                    {/* AI Summary */}
+                    {n.summary && (
+                      <div className="relative p-3 bg-gradient-to-br from-[#fdf2e3]/60 to-[#fdf2e3]/30 border border-[#E67E22]/20 rounded-xl mb-3 overflow-hidden">
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <Sparkles size={10} className="text-[#E67E22]" />
+                          <span className="text-[9px] font-black text-[#B45A0B] uppercase tracking-wider">AI Summary</span>
+                        </div>
+                        <p className="text-xs text-[#0f1d17] line-clamp-2 leading-relaxed">{n.summary}</p>
+                      </div>
+                    )}
+
+                    {/* Footer: Date & Deadline */}
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#e2ebe6] text-xs text-[#5a6e63]">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar size={11} /> {formatDate(n.createdAt)}
+                      </span>
+                      {n.deadline && (
+                        <span className={cn(
+                          "inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-full",
+                          daysLeft(n.deadline) > 0
+                            ? "text-[#E67E22] bg-[#fdf2e3]"
+                            : "text-[#dc3545] bg-[#fdeaea]"
+                        )}>
+                          <Clock size={10} />
+                          {daysLeft(n.deadline) > 0 ? `${daysLeft(n.deadline)} days left` : "Expired"}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => togglePin(n.id)} className="p-1.5 text-[#E67E22]">{n.pinned ? <PinOff size={13} /> : <Pin size={13} />}</button>
-                    <button onClick={() => setPreview(n)} className="p-1.5 text-[#5a6e63]"><Eye size={13} /></button>
-                    <button onClick={() => openEdit(n)} className="p-1.5 text-[#227736]"><Edit size={13} /></button>
-                    <button onClick={() => setDeleteTarget(n)} className="p-1.5 text-[#dc3545]"><Trash2 size={13} /></button>
-                  </div>
-                </div>
-                <h3 className="font-bold text-[#0f1d17] text-base mb-1 line-clamp-2">{n.title}</h3>
-                <p className="text-sm text-[#5a6e63] line-clamp-2 mb-3">{n.content}</p>
-                {n.summary && <div className="p-3 bg-[#f8faf9] rounded-xl text-xs text-[#0f1d17] line-clamp-2 mb-3"><Sparkles size={10} className="inline mr-1 text-[#E67E22]"/> {n.summary}</div>}
-                <div className="flex items-center gap-3 text-xs text-[#5a6e63] pt-3 border-t">
-                  <span><Calendar size={11} className="inline mr-1"/> {formatDate(n.createdAt)}</span>
-                  {n.deadline && <span className={daysLeft(n.deadline) > 0 ? "text-[#E67E22]" : "text-[#dc3545]"}>{daysLeft(n.deadline) > 0 ? `${daysLeft(n.deadline)} days left` : "Expired"}</span>}
-                </div>
-              </div>
-            );
-          })}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
 
@@ -424,19 +619,37 @@ export default function AdminNoticesPage() {
         <form id="edit-form" onSubmit={handleSubmit} className="space-y-4">
           <Input label="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} error={errors.title} disabled={submitting} />
           <Textarea label="Content" rows={5} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} error={errors.content} disabled={submitting} />
-          <div className="bg-[#fdf2e3]/40 p-4 rounded-xl border border-[#E67E22]/30">
+
+          <div className="relative rounded-xl border-2 border-[#E67E22]/30 bg-gradient-to-br from-[#fdf2e3]/60 to-[#fdf2e3]/20 p-4 overflow-hidden">
             <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-bold text-[#B45A0B]"><Sparkles size={10} className="inline mr-1"/> AI Summary</span>
-              <button type="button" onClick={handleGenerate} className="text-[10px] bg-white px-2 py-1 rounded border text-[#E67E22]">Auto-generate</button>
+              <span className="text-xs font-bold text-[#B45A0B] flex items-center gap-1.5">
+                <Sparkles size={11} /> AI Summary
+              </span>
+              <button
+                type="button"
+                onClick={handleGenerate}
+                className="text-[10px] bg-white px-2.5 py-1 rounded-lg border border-[#E67E22]/40 text-[#E67E22] font-bold hover:bg-[#E67E22] hover:text-white transition-all"
+              >
+                Auto-generate
+              </button>
             </div>
-            <textarea value={summaryPreview} onChange={(e) => setSummaryPreview(e.target.value)} rows={2} className="w-full text-xs p-2 rounded border" />
+            <textarea
+              value={summaryPreview}
+              onChange={(e) => setSummaryPreview(e.target.value)}
+              rows={2}
+              className="w-full text-xs p-2 rounded-lg bg-white border border-[#E67E22]/20 outline-none focus:border-[#E67E22]"
+            />
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <Select label="Department" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} options={departments} disabled={submitting} />
             <Select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} options={categories} disabled={submitting} />
           </div>
           <Input label="Deadline" type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} disabled={submitting} />
-          <label className="flex items-center gap-2"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm({ ...form, pinned: e.target.checked })} /> <span className="text-sm font-bold">Pin this notice</span></label>
+          <label className="flex items-center gap-3 p-3 rounded-xl border-2 border-[#e2ebe6] hover:border-[#E67E22]/40 cursor-pointer transition-all">
+            <input type="checkbox" checked={form.pinned} onChange={(e) => setForm({ ...form, pinned: e.target.checked })} className="w-4 h-4 accent-[#E67E22]" />
+            <span className="text-sm font-bold text-[#0f1d17]">Pin this notice</span>
+          </label>
         </form>
       </Modal>
 
@@ -444,23 +657,55 @@ export default function AdminNoticesPage() {
       <Modal open={!!preview} onClose={() => setPreview(null)} title="Notice Preview" size="xl">
         {preview && (
           <div className="space-y-4">
-            <h2 className="text-2xl font-bold">{preview.title}</h2>
-            <div className="p-4 bg-[#f8faf9] rounded-xl border"><p className="text-xs font-bold text-[#B45A0B] mb-1"><Sparkles size={10} className="inline mr-1"/> AI Summary</p><p className="text-sm">{preview.summary}</p></div>
-            <p className="text-sm text-[#5a6e63] whitespace-pre-line">{preview.content}</p>
+            <h2 className="text-2xl font-black text-[#0f1d17]">{preview.title}</h2>
+            <div className="flex flex-wrap gap-2">
+              <span className={cn("text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase", (categoryConfig[preview.category] || categoryConfig.general).bg, (categoryConfig[preview.category] || categoryConfig.general).text, (categoryConfig[preview.category] || categoryConfig.general).border)}>
+                {preview.category}
+              </span>
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-[#e2ebe6] text-[#5a6e63]">
+                {preview.department}
+              </span>
+            </div>
+            <div className="p-4 bg-gradient-to-br from-[#fdf2e3]/60 to-[#fdf2e3]/30 rounded-xl border border-[#E67E22]/20">
+              <p className="text-xs font-bold text-[#B45A0B] mb-2 flex items-center gap-1.5">
+                <Sparkles size={11} /> AI Summary
+              </p>
+              <p className="text-sm text-[#0f1d17] leading-relaxed">{preview.summary}</p>
+            </div>
+            <p className="text-sm text-[#5a6e63] whitespace-pre-line leading-relaxed">{preview.content}</p>
+            <div className="flex items-center gap-3 pt-3 border-t border-[#e2ebe6] text-xs text-[#5a6e63]">
+              <span className="flex items-center gap-1.5"><Calendar size={11} /> {formatDate(preview.createdAt)}</span>
+              {preview.deadline && <span className="flex items-center gap-1.5"><Clock size={11} /> Deadline: {formatDate(preview.deadline)}</span>}
+            </div>
           </div>
         )}
       </Modal>
 
-      {/* DELETE MODAL */}
+      {/* DELETE CONFIRMATION MODAL */}
       <Modal open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title="Delete Notice?" size="md"
         footer={
           <div className="flex gap-3 justify-end">
             <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-            <Button variant="danger" onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Delete"}</Button>
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#dc3545] text-white text-sm font-bold shadow-lg shadow-[#dc3545]/30 hover:bg-[#b02a37] transition-all disabled:opacity-60"
+            >
+              {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              {deleting ? "Deleting..." : "Delete"}
+            </button>
           </div>
         }
       >
-        <p className="text-sm">Are you sure you want to delete <strong>{deleteTarget?.title}</strong>?</p>
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#fdeaea] border border-[#f5c2c7]">
+          <AlertCircle size={20} className="text-[#dc3545] shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-bold text-[#0f1d17]">This action cannot be undone</p>
+            <p className="text-xs text-[#5a6e63] mt-1">
+              Are you sure you want to delete <strong>{deleteTarget?.title}</strong>?
+            </p>
+          </div>
+        </div>
       </Modal>
     </div>
   );
