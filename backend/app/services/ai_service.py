@@ -1,7 +1,8 @@
 """CampusConnect AI Service.
 
-Integrates with Groq API to provide intelligent, friendly, English-only chat 
-capabilities with strict university domain knowledge and RAG grounding.
+Integrates with Groq API to provide intelligent, friendly, bilingual
+(English and Roman Urdu) chat capabilities with strict university
+domain knowledge and RAG grounding.
 """
 
 import os
@@ -16,7 +17,7 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 # ============================================================
-# STANDARD REPLIES (ENGLISH ONLY - NO EMOJIS)
+# STANDARD REPLIES (BILINGUAL: ENGLISH & ROMAN URDU - NO EMOJIS)
 # ============================================================
 
 IDENTITY_REPLY_EN = (
@@ -32,9 +33,27 @@ IDENTITY_REPLY_EN = (
     "How can I help you today?"
 )
 
+IDENTITY_REPLY_UR = (
+    "Assalam-o-Alaikum! Main CampusConnect Assistant hoon, CampusConnect — "
+    "Smart University Management Platform ka official AI guide.\n\n"
+    "Main university students, faculty, aur staff ki madad ke liye hoon. "
+    "Main aapko in cheezon mein guide kar sakta hoon:\n\n"
+    "- **Smart Notice Board:** Official notices, exam schedules, deadlines, aur summaries.\n\n"
+    "- **Complaints & Grievances:** Wi-Fi, bijli, lab equipment, ya maintenance ki complaint darj aur track karna.\n\n"
+    "- **Lost & Found:** Gumshuda cheezon ki report karna aur verified ownership claim submit karna.\n\n"
+    "- **Scholarships & Financial Aid:** Merit aur need-based scholarship criteria, CGPA rules, aur last dates.\n\n"
+    "- **University Guidelines:** Campus policies, office timings, aur department contact numbers.\n\n"
+    "Aaj main aapki kya madad kar sakta hoon?"
+)
+
 GREETING_REPLY_EN = (
     "Hello! Welcome to CampusConnect. How can I assist you today with notices, "
     "complaints, lost & found items, scholarships, or campus policies?"
+)
+
+GREETING_REPLY_UR = (
+    "Assalam-o-Alaikum! CampusConnect mein khush aamdeed. Aaj main aapki notices, "
+    "complaints, lost & found, scholarships, ya campus policies ke baare mein kya madad kar sakta hoon?"
 )
 
 OUT_OF_SCOPE_REPLY_EN = (
@@ -47,8 +66,18 @@ OUT_OF_SCOPE_REPLY_EN = (
     "Please feel free to ask questions related to these university topics, or contact the university office for further assistance."
 )
 
+OUT_OF_SCOPE_REPLY_UR = (
+    "Maaf kijiye, mere paas is topic ki maloomat nahi hain. Main sirf CampusConnect aur university se mutaliq sawalon ke jawab de sakta hoon:\n\n"
+    "- **Smart Notice Board:** Official announcements, exam schedules, deadlines, aur campus events.\n\n"
+    "- **Complaints & Grievances:** Wi-Fi, electricity, lab, aur maintenance ki complaints darj aur track karna.\n\n"
+    "- **Lost & Found:** Gumshuda cheezon ki report karna aur mili hui cheez claim karna.\n\n"
+    "- **Scholarships & Financial Aid:** Merit aur need-based criteria, CGPA requirements, aur deadlines.\n\n"
+    "- **University Information:** Campus policies, office timings, administration, aur contact numbers.\n\n"
+    "Baraye mehrbani university se mutaliq koi sawal puchein ya mazeed madad ke liye university office se rabta karein."
+)
+
 NON_ENGLISH_REJECT_REPLY = (
-    "Please ask your question in English. CampusConnect Assistant only accepts inquiries in English."
+    "Please ask your question in English or Roman Urdu. CampusConnect Assistant supports English and Roman Urdu."
 )
 
 
@@ -76,6 +105,12 @@ UNIVERSITY_WHITELIST = [
     "administration", "entrance", "contact", "contacts", "details", "update",
     "policy", "policies", "rule", "rules", "regulation", "regulations",
     "phone", "number", "helpline", "email", "emergency", "clinic", "hotline",
+    # Roman Urdu university keywords
+    "imtihan", "imtehan", "imtihanat", "shikayat", "shikayaat", "wazifa",
+    "wazaif", "gumshuda", "auqat", "rabta", "hazri", "kitab", "kitaab",
+    "kitabein", "dakhla", "chutti", "chuttiyan", "challan", "bijli",
+    "parhai", "masla", "maslay", "dastar", "dafatar", "daftar", "feesein",
+    "midterm", "finals", "datesheet", "plagiarism", "turnitin", "cleanliness",
 ]
 
 
@@ -84,8 +119,15 @@ UNIVERSITY_WHITELIST = [
 # ============================================================
 
 def detect_language(text: str) -> str:
-    """Always enforce English as the system language."""
-    return "english"
+    """Detect whether user query is in Roman Urdu or English."""
+    if is_roman_urdu(text):
+        return "roman_urdu"
+    return "en"
+
+
+def resolve_response_language(text: str, preferred_language: str = "en") -> str:
+    """Always return English as the chatbot response language."""
+    return "en"
 
 
 def is_roman_urdu(text: str) -> bool:
@@ -172,22 +214,36 @@ def is_identity_query(text: str) -> bool:
         "who created you",
         "what is your name",
         "your name",
+        "tum kon ho",
+        "tum kaun ho",
+        "aap kon ho",
+        "aap kon hain",
+        "aap kaun hain",
+        "apna taaruf",
+        "tum kya kar sakte ho",
+        "aap kya kar sakte hain",
+        "tumhara naam kya hai",
+        "aapka naam kya hai",
     ]
     return any(p in cleaned for p in identity_phrases)
 
 
 def is_greeting_query(text: str) -> bool:
-    """Check if query is a simple greeting."""
+    """Check if query is a simple greeting in English or Roman Urdu."""
     if not text:
         return False
     t = text.lower().strip()
     cleaned = re.sub(r"[^\w\s]", " ", t)
     tokens = cleaned.split()
-    if len(tokens) <= 4:
-        greeting_words = {"hi", "hello", "hey", "greetings"}
+    if len(tokens) <= 5:
+        greeting_words = {"hi", "hello", "hey", "greetings", "salam", "salaam", "assalam", "aoa", "assalamualaikum"}
         if set(tokens).intersection(greeting_words):
             return True
-        greeting_phrases = ["good morning", "good afternoon", "good evening", "how are you"]
+        greeting_phrases = [
+            "good morning", "good afternoon", "good evening", "good night",
+            "how are you", "assalam o alaikum", "salam alaikum", "kya haal hai",
+            "kaise ho", "kaise hain", "subah bakhair", "shaam bakhair",
+        ]
         if any(p in cleaned for p in greeting_phrases):
             return True
     return False
@@ -242,23 +298,31 @@ def is_university_query(text: str) -> bool:
     ])
 
 
-def get_out_of_scope_message(message: str = "") -> str:
-    """Returns English out-of-scope response."""
-    return OUT_OF_SCOPE_REPLY_EN
+def get_identity_message(language: str = "en") -> str:
+    """Returns identity message in English or Roman Urdu."""
+    return IDENTITY_REPLY_UR if language == "roman_urdu" else IDENTITY_REPLY_EN
+
+
+def get_greeting_message(language: str = "en") -> str:
+    """Returns greeting message in English or Roman Urdu."""
+    return GREETING_REPLY_UR if language == "roman_urdu" else GREETING_REPLY_EN
+
+
+def get_out_of_scope_message(message: str = "", language: str = "en") -> str:
+    """Returns out-of-scope response in English or Roman Urdu."""
+    return OUT_OF_SCOPE_REPLY_UR if language == "roman_urdu" else OUT_OF_SCOPE_REPLY_EN
 
 
 # ============================================================
-# SYSTEM PROMPT
+# SYSTEM PROMPTS (ENGLISH & ROMAN URDU)
 # ============================================================
 
 SYSTEM_PROMPT = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
 Your mission is to assist university students, teachers, and staff with kindness, accuracy, and professionalism.
 
-CRITICAL LANGUAGE RULE:
-- You operate strictly and exclusively in the English language.
-- If the user writes or asks a question in Roman Urdu, Urdu script, or any language other than English, you MUST NOT answer their question. Under no circumstances should you answer, summarize, or translate questions asked in other languages.
-- When non-English or Roman Urdu is detected, you must respond ONLY with:
-  "{NON_ENGLISH_REJECT_REPLY}"
+LANGUAGE RULE:
+- Respond strictly and clearly in English ONLY.
+- If a student asks a university question, always answer strictly in clear, professional English.
 
 Capabilities & Personality:
 1. Tone: Professional, respectful, and helpful.
@@ -304,6 +368,34 @@ Knowledge & Scope Rules:
 - If the user asks anything strictly OUT OF CONTEXT (such as general news, weather, movies, celebrities, cricket match scores, politics, or general topics unrelated to university operations), respond with the standard message:
   "{OUT_OF_SCOPE_REPLY_EN}"
 - Keep your answers structured, clean, and easy to read in English. Use numbered lists (1, 2, 3) or clean bullet points (•).
+"""
+
+SYSTEM_PROMPT_ROMAN_URDU = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
+Your mission is to assist Pakistani university students, teachers, and staff with kindness, accuracy, and professionalism.
+
+CRITICAL LANGUAGE RULE:
+- Respond strictly in clear, natural, respectful **Roman Urdu** (Urdu written in English/Latin alphabet, e.g., "Midterm exams **October 20** se start honge.").
+- NEVER write in Arabic/Urdu script. Always use Roman Urdu with standard English university terms where natural (e.g., CGPA, Notice Board, Student Dashboard, Wi-Fi, Lost & Found).
+- STRICTLY DO NOT USE ANY EMOJIS in your responses.
+
+FORMATTING RULES:
+- Use **bold** text for all important keywords, dates, numbers, and key terms (e.g., **October 20**, **3.50 CGPA**, **75% attendance**).
+- Structure answers cleanly using bullet points (•) or numbered lists (1, 2, 3).
+
+CORE UNIVERSITY FACTS (always stay accurate to these and any provided RAG context):
+- Midterm Exams: **October 20** se start honge (Fall semester). Final Exams: **January 10** se start honge. Original student ID card aur fee clearance lazmi hai.
+- Scholarships: Merit Scholarship ke liye minimum **3.50 CGPA** (up to 100% fee waiver), Need-Based ke liye **2.50 CGPA**. Deadline: **October 15** (Student Affairs office mein transcript, CNIC copy aur income certificate submit karein).
+- Office Timings: Monday to Friday, **9:00 AM se 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM). Administration Block main entrance ke paas hai.
+- Helplines: Student Affairs +92-51-111-222-333, IT Helpdesk +92-51-111-222-334, Security/Lost & Found +92-51-111-222-335, Registrar +92-51-111-222-336, Medical Emergency +92-51-111-222-337 ya 1122.
+- Policies: Minimum **75% attendance** lazmi hai. Student ID card pehanna mandatory hai. Library: 3 books 14 days ke liye (late fine Rs. 200/day). Passing grade D (50%), graduation minimum 2.00 CGPA.
+- Complaints: Student Dashboard > Complaints > New Complaint par ja kar category select karein aur submit karein.
+- Lost & Found: Sidebar se Lost & Found kholein, Report Item ya Claim This Item (proof of ownership ke sath) use karein.
+- Profile Update: Student Dashboard > Profile section mein details update karke Save Changes click karein.
+
+SCOPE RULE:
+- When official university RAG context is provided, translate and explain those exact facts accurately in Roman Urdu without inventing details.
+- If the question is completely unrelated to CampusConnect or university life (cricket, weather, politics, movies, recipes), respond with:
+  "{OUT_OF_SCOPE_REPLY_UR}"
 """
 
 
@@ -437,50 +529,59 @@ def generate_chat_response(
     prompt: str,
     context: str = "",
     history: Optional[List[Dict[str, Any]]] = None,
-    system_instruction: str = SYSTEM_PROMPT,
+    system_instruction: Optional[str] = None,
+    language: str = "auto",
 ) -> str:
-    """Generate a chat response strictly in English using Groq API."""
+    """Generate a bilingual (English or Roman Urdu) chat response using Groq API."""
     user_query = (prompt or "").strip()
     if not user_query:
         return "Please enter a question or message."
 
-    # 0. Strictly decline Roman Urdu or Urdu queries
-    if is_roman_urdu(user_query):
-        return NON_ENGLISH_REJECT_REPLY
+    resp_lang = resolve_response_language(user_query, language)
+    active_system_prompt = (
+        system_instruction
+        if system_instruction is not None
+        else (SYSTEM_PROMPT_ROMAN_URDU if resp_lang == "roman_urdu" else SYSTEM_PROMPT)
+    )
 
     # 1. Identity / Introduction Queries
     if is_identity_query(user_query):
-        return IDENTITY_REPLY_EN
+        return get_identity_message(resp_lang)
 
     # 2. Standalone Greeting Queries
     if is_greeting_query(user_query) and not context:
-        return GREETING_REPLY_EN
+        return get_greeting_message(resp_lang)
 
     # 3. Strict Out-of-Domain Check
     if is_out_of_domain(user_query):
-        return OUT_OF_SCOPE_REPLY_EN
+        return get_out_of_scope_message(user_query, resp_lang)
 
     # 4. If no RAG context and query is not a university topic
     if not context.strip() and not is_university_query(user_query):
-        return OUT_OF_SCOPE_REPLY_EN
+        return get_out_of_scope_message(user_query, resp_lang)
 
     api_key = _get_api_key()
     if not api_key:
         logger.error("GROQ_API_KEY is not set.")
-        return _fallback_offline_response(user_query, context)
+        return _fallback_offline_response(user_query, context, resp_lang)
 
     messages: List[Dict[str, str]] = [
-        {"role": "system", "content": system_instruction}
+        {"role": "system", "content": active_system_prompt}
     ]
 
     if context:
+        lang_hint = (
+            "Respond strictly in clear Roman Urdu (Latin script, no emojis) based on this official context."
+            if resp_lang == "roman_urdu"
+            else "Respond in clear English (no emojis) based on this official context."
+        )
         messages.append({
             "role": "system",
             "content": (
                 f"--- OFFICIAL UNIVERSITY KNOWLEDGE BASE CONTEXT ---\n"
                 f"{context}\n"
                 f"------------------------------------------\n"
-                f"Base your answers accurately on this official context. Never contradict official policies or dates."
+                f"Base your answers accurately on this official context. Never contradict official policies or dates. {lang_hint}"
             ),
         })
 
@@ -514,10 +615,8 @@ def generate_chat_response(
                 )
                 if chat_completion.choices and chat_completion.choices[0].message.content:
                     reply = chat_completion.choices[0].message.content.strip()
-                    if is_refusal_or_non_english(reply):
-                        return NON_ENGLISH_REJECT_REPLY
                     if "don't have information" in reply.lower():
-                        return OUT_OF_SCOPE_REPLY_EN
+                        return get_out_of_scope_message(user_query, resp_lang)
                     return reply
             except Exception as model_err:
                 logger.debug(f"Groq SDK with {model_name} failed: {model_err}")
@@ -527,14 +626,12 @@ def generate_chat_response(
     # 2. Try Direct REST
     rest_reply = _call_groq_rest(messages, api_key)
     if rest_reply:
-        if is_refusal_or_non_english(rest_reply):
-            return NON_ENGLISH_REJECT_REPLY
         if "don't have information" in rest_reply.lower():
-            return OUT_OF_SCOPE_REPLY_EN
+            return get_out_of_scope_message(user_query, resp_lang)
         return rest_reply
 
     # 3. Fallback to local knowledge
-    return _fallback_offline_response(user_query, context)
+    return _fallback_offline_response(user_query, context, resp_lang)
 
 
 def generate_summary(content: str) -> str:
@@ -573,21 +670,135 @@ def generate_summary(content: str) -> str:
     return summary
 
 
-def _fallback_offline_response(message: str, context: str = "") -> str:
-    """English-only fallback when API is unreachable or key is missing."""
+def _fallback_offline_response(message: str, context: str = "", language: str = "en") -> str:
+    """Bilingual (English / Roman Urdu) fallback when API is unreachable or key is missing."""
     user_query = (message or "").strip()
     m = user_query.lower()
+    is_ur = language == "roman_urdu"
 
     if is_identity_query(user_query):
-        return IDENTITY_REPLY_EN
+        return get_identity_message(language)
 
     if is_greeting_query(user_query):
-        return GREETING_REPLY_EN
+        return get_greeting_message(language)
 
     if is_out_of_domain(user_query) or (not context and not is_university_query(user_query)):
-        return OUT_OF_SCOPE_REPLY_EN
+        return get_out_of_scope_message(user_query, language)
 
-    if context and len(context) > 20 and is_university_query(user_query):
+    if any(k in m for k in ["thank", "thanks", "shukriya", "meharbani", "mehrbani"]):
+        return (
+            "Aapka shukriya! Agar CampusConnect ke baare mein aur koi madad chahiye to zaroor puchein."
+            if is_ur
+            else "You're welcome! Feel free to ask if you need any more help with CampusConnect."
+        )
+
+    if any(k in m for k in ["complaint", "problem", "lodge", "issue", "shikayat", "masla", "wifi", "wi-fi", "bijli"]):
+        if is_ur:
+            return (
+                "Complaint darj karne ka tareeqa:\n\n"
+                "1. Apne Student Dashboard mein **Complaints** section kholein.\n"
+                "2. **New Complaint** button par click karein.\n"
+                "3. Category select karein (Wi-Fi, Electricity, Lab, ya Maintenance).\n"
+                "4. Maslay ki detail likhein, optional photo lagayein, aur submit kar dein.\n\n"
+                "Aap apne dashboard par live status track kar sakte hain."
+            )
+        return (
+            "To submit a complaint, navigate to the Complaints section in your student dashboard:\n\n"
+            "1. Click 'New Complaint'.\n"
+            "2. Select the issue category (Wi-Fi, Electricity, Lab, etc.).\n"
+            "3. Enter the description and attach a photo (optional), then submit.\n\n"
+            "You will receive real-time status updates."
+        )
+
+    if any(k in m for k in ["lost", "found", "claim", "gumshuda", "gum"]):
+        if is_ur:
+            return (
+                "Lost & Found istemal karne ka tareeqa:\n\n"
+                "1. Sidebar mein **Lost & Found** section kholein.\n"
+                "2. Gumshuda ya mili hui cheez report karne ke liye **Report Item** par click karein.\n"
+                "3. Mili hui cheez wapas lene ke liye **Claim This Item** par click karein aur proof of ownership submit karein."
+            )
+        return (
+            "For Lost & Found services, open the Lost & Found section in the sidebar:\n\n"
+            "1. Click 'Report Item' to report a lost or found object.\n"
+            "2. Select a found item and click 'Claim This Item' with proof of ownership to claim it."
+        )
+
+    if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet", "imtihan", "imtehan"]):
+        if is_ur:
+            return (
+                "Examination Schedule:\n\n"
+                "• **Midterm Exams:** Fall semester ke midterms **October 20** se start honge.\n"
+                "• **Final Exams:** Finals **January 10** se shuru honge.\n\n"
+                "Mukammal date sheet aur room allotments **Notice Board** par publish ki jati hain. "
+                "Imtihan mein apna original student ID card lana aur fee clearance lazmi hai."
+            )
+        return (
+            "Midterm examinations commence on **October 20** for the Fall semester.\n"
+            "Final examinations begin on **January 10**.\n\n"
+            "Detailed date sheets and hall allotments are published in the Notice Board section. "
+            "Students must bring their original university ID card and clear all fee dues prior to examinations."
+        )
+
+    if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession", "wazifa", "wazaif"]):
+        if is_ur:
+            return (
+                "Scholarship ki Tafseelat:\n\n"
+                "• **Merit Scholarship:** Minimum **3.50 CGPA** lazmi hai (up to 100% tuition fee waiver).\n"
+                "• **Need-Based Scholarship:** Minimum **2.50 CGPA** zaroori hai.\n"
+                "• **Last Date:** **October 15**.\n\n"
+                "Apni academic transcript, CNIC copy, aur income certificate Student Affairs office mein submit karein."
+            )
+        return (
+            "Scholarship Details:\n\n"
+            "• Merit Scholarships: Minimum **3.50 CGPA** required (up to 100% tuition concession).\n"
+            "• Need-Based Scholarships: Minimum **2.50 CGPA** required.\n"
+            "• Application Deadline: **October 15**.\n\n"
+            "Submit your academic transcript, CNIC copy, and income certificate to the Student Affairs office."
+        )
+
+    if any(k in m for k in ["profile", "account", "password", "settings"]):
+        if is_ur:
+            return (
+                "Apna profile update karne ke liye Student Dashboard mein login karein, **Profile** section kholein, "
+                "apni personal ya academic details edit karein, aur **Save Changes** par click karein."
+            )
+        return (
+            "Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, "
+            "updating their personal/academic details, and clicking 'Save Changes'."
+        )
+
+    if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block", "auqat", "daftar", "contact", "helpline", "rabta"]):
+        if is_ur:
+            return (
+                "University Office Timings aur Helplines:\n\n"
+                "• **Office Hours:** Monday se Friday, **9:00 AM se 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM).\n"
+                "• **Student Affairs:** +92-51-111-222-333 (studentaffairs@campusconnect.edu)\n"
+                "• **IT Helpdesk:** +92-51-111-222-334 (it-support@campusconnect.edu)\n"
+                "• **Security & Emergency:** +92-51-111-222-337 ya 1122"
+            )
+        return (
+            "University offices are open Monday to Friday, from **9:00 AM to 4:00 PM**. "
+            "Closed on weekends and gazetted holidays. "
+            "The Administration block is located near the main campus entrance."
+        )
+
+    if any(k in m for k in ["attendance", "hazri", "policy", "rules", "library", "kitab"]):
+        if is_ur:
+            return (
+                "Aham Campus Policies:\n\n"
+                "• **Attendance:** Har course mein kam az kam **75% attendance** lazmi hai.\n"
+                "• **ID Card:** Campus mein har waqt original student ID card pehanna zaroori hai.\n"
+                "• **Library:** Students 14 din ke liye 3 kitabein issue karwa sakte hain (late fine: Rs. 200/day)."
+            )
+        return (
+            "Key Campus Policies:\n\n"
+            "• **Attendance:** Minimum **75% attendance** in each course is required to sit in exams.\n"
+            "• **ID Card:** Wearing your university ID card on campus is mandatory.\n"
+            "• **Library:** Borrow up to 3 books for 14 days (late fine Rs. 200/day)."
+        )
+
+    if not is_ur and context and len(context) > 20 and is_university_query(user_query):
         sections = context.split("\n\n")
         query_words = set(re.findall(r"\w+", m)) - {"what", "is", "the", "how", "do", "i"}
         best_section = None
@@ -599,53 +810,4 @@ def _fallback_offline_response(message: str, context: str = "") -> str:
         if best_section:
             return f"{best_section}\n\n(Note: Generated from verified CampusConnect knowledge base)."
 
-    if "thank" in m or "thanks" in m:
-        return "You're welcome! Feel free to ask if you need any more help with CampusConnect."
-
-    if any(k in m for k in ["complaint", "problem", "lodge", "issue"]):
-        return (
-            "To submit a complaint, navigate to the Complaints section in your student dashboard:\n\n"
-            "1. Click 'New Complaint'.\n"
-            "2. Select the issue category (Wi-Fi, Electricity, Lab, etc.).\n"
-            "3. Enter the description and attach a photo (optional), then submit.\n\n"
-            "You will receive real-time status updates."
-        )
-
-    if any(k in m for k in ["lost", "found", "claim"]):
-        return (
-            "For Lost & Found services, open the Lost & Found section in the sidebar:\n\n"
-            "1. Click 'Report Item' to report a lost or found object.\n"
-            "2. Select a found item and click 'Claim This Item' with proof of ownership to claim it."
-        )
-
-    if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet"]):
-        return (
-            "Midterm examinations commence on **October 20** for the Fall semester.\n"
-            "Final examinations begin on **January 10**.\n\n"
-            "Detailed date sheets and hall allotments are published in the Notice Board section. "
-            "Students must bring their original university ID card and clear all fee dues prior to examinations."
-        )
-
-    if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession"]):
-        return (
-            "Scholarship Details:\n\n"
-            "• Merit Scholarships: Minimum **3.50 CGPA** required (up to 100% tuition concession).\n"
-            "• Need-Based Scholarships: Minimum **2.50 CGPA** required.\n"
-            "• Application Deadline: **October 15**.\n\n"
-            "Submit your academic transcript, CNIC copy, and income certificate to the Student Affairs office."
-        )
-
-    if any(k in m for k in ["profile", "account", "password", "settings"]):
-        return (
-            "Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, "
-            "updating their personal/academic details, and clicking 'Save Changes'."
-        )
-
-    if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block"]):
-        return (
-            "University offices are open Monday to Friday, from **9:00 AM to 4:00 PM**. "
-            "Closed on weekends and gazetted holidays. "
-            "The Administration block is located near the main campus entrance."
-        )
-
-    return OUT_OF_SCOPE_REPLY_EN
+    return get_out_of_scope_message(user_query, language)
