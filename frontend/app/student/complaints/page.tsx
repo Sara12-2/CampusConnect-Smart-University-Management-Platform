@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -21,11 +21,13 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 import type { Complaint } from "@/types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
 /* ============================================================
    STATUS CONFIG
@@ -100,6 +102,15 @@ const categoryConfig = {
   other: { label: "Other", icon: CircleDot },
 } as const;
 
+const CATEGORY_OPTIONS = [
+  { value: "classroom", label: "Classroom" },
+  { value: "lab", label: "Computer Lab" },
+  { value: "electricity", label: "Electricity" },
+  { value: "wifi", label: "Wi-Fi" },
+  { value: "furniture", label: "Furniture" },
+  { value: "other", label: "Other" },
+];
+
 /* ============================================================
    PAGE
    ============================================================ */
@@ -119,9 +130,24 @@ export default function ComplaintsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
+  // Custom Dropdown State
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const categoryRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (categoryRef.current && !categoryRef.current.contains(event.target as Node)) {
+        setIsCategoryOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const fetchComplaints = useCallback(async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) throw new Error("Please login to view complaints.");
 
       const res = await fetch(`${API_URL}/api/complaints`, {
@@ -147,7 +173,6 @@ export default function ComplaintsPage() {
   }, []);
 
   useEffect(() => {
-    // ✅ ESLint bypass for setState in effect
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchComplaints();
   }, [fetchComplaints]);
@@ -158,7 +183,7 @@ export default function ComplaintsPage() {
     setSubmitError("");
 
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) throw new Error("You must be logged in.");
 
       const res = await fetch(`${API_URL}/api/complaints`, {
@@ -231,6 +256,8 @@ export default function ComplaintsPage() {
     );
   }
 
+  const selectedCategoryLabel = CATEGORY_OPTIONS.find(c => c.value === formData.category)?.label || "Select Category";
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* HERO HEADER */}
@@ -273,30 +300,10 @@ export default function ComplaintsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-[#e2ebe6] border border-[#e2ebe6] rounded-2xl overflow-hidden bg-white shadow-sm">
         {(
           [
-            {
-              id: "all" as FilterType,
-              label: "Total",
-              count: counts.all,
-              status: null,
-            },
-            {
-              id: "submitted" as FilterType,
-              label: "Submitted",
-              count: counts.submitted,
-              status: "submitted" as const,
-            },
-            {
-              id: "in-progress" as FilterType,
-              label: "In Progress",
-              count: counts["in-progress"],
-              status: "in-progress" as const,
-            },
-            {
-              id: "resolved" as FilterType,
-              label: "Resolved",
-              count: counts.resolved,
-              status: "resolved" as const,
-            },
+            { id: "all" as FilterType, label: "Total", count: counts.all, status: null },
+            { id: "submitted" as FilterType, label: "Submitted", count: counts.submitted, status: "submitted" as const },
+            { id: "in-progress" as FilterType, label: "In Progress", count: counts["in-progress"], status: "in-progress" as const },
+            { id: "resolved" as FilterType, label: "Resolved", count: counts.resolved, status: "resolved" as const },
           ]
         ).map((s) => {
           const active = filter === s.id;
@@ -304,9 +311,7 @@ export default function ComplaintsPage() {
             <button
               key={s.id}
               onClick={() => setFilter(s.id)}
-              className={`py-4 px-4 text-center transition-colors relative ${
-                active ? "" : "hover:bg-[#f8faf9]"
-              }`}
+              className={`py-4 px-4 text-center transition-colors relative ${active ? "" : "hover:bg-[#f8faf9]"}`}
             >
               {active && (
                 <motion.div
@@ -315,24 +320,12 @@ export default function ComplaintsPage() {
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
-              <p
-                className={`relative text-2xl font-extrabold tabular-nums tracking-tight ${
-                  active ? "text-white" : "text-[#0f1d17]"
-                }`}
-              >
+              <p className={`relative text-2xl font-extrabold tabular-nums tracking-tight ${active ? "text-white" : "text-[#0f1d17]"}`}>
                 {s.count}
               </p>
-              <p
-                className={`relative text-[10px] font-bold uppercase tracking-wider mt-1 flex items-center justify-center gap-1.5 ${
-                  active ? "text-white/80" : "text-[#5a6e63]"
-                }`}
-              >
+              <p className={`relative text-[10px] font-bold uppercase tracking-wider mt-1 flex items-center justify-center gap-1.5 ${active ? "text-white/80" : "text-[#5a6e63]"}`}>
                 {s.status && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      active ? "bg-white" : statusConfig[s.status].dot
-                    }`}
-                  />
+                  <span className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white" : statusConfig[s.status].dot}`} />
                 )}
                 {s.label}
               </p>
@@ -364,37 +357,21 @@ export default function ComplaintsPage() {
           animate={{ opacity: 1 }}
           className="py-20 text-center border border-dashed border-[#e2ebe6] rounded-2xl bg-[#f8faf9]"
         >
-          <MessageSquare
-            size={44}
-            className="mx-auto text-[#5a6e63]/30 mb-4"
-            strokeWidth={1.2}
-          />
+          <MessageSquare size={44} className="mx-auto text-[#5a6e63]/30 mb-4" strokeWidth={1.2} />
           <h3 className="text-lg font-bold text-[#0f1d17]">
-            No tickets{" "}
-            {filter !== "all" ? `in "${statusConfig[filter]?.label}"` : ""}
+            No tickets {filter !== "all" ? `in "${statusConfig[filter]?.label}"` : ""}
           </h3>
           <p className="text-sm text-[#5a6e63] mt-1">
-            {filter === "all"
-              ? "You haven't submitted any complaints yet."
-              : "No tickets match this filter."}
+            {filter === "all" ? "You haven't submitted any complaints yet." : "No tickets match this filter."}
           </p>
         </motion.div>
       ) : (
         <div className="space-y-2.5">
           <AnimatePresence mode="popLayout">
             {filtered.map((c, i) => {
-              const s =
-                statusConfig[c.status as StatusKey] || statusConfig.submitted;
-              const p =
-                priorityConfig[
-                  ((c as unknown as { priority?: string }).priority as
-                    | keyof typeof priorityConfig
-                    | undefined) || "normal"
-                ];
-              const cat =
-                categoryConfig[
-                  c.category as keyof typeof categoryConfig
-                ] || categoryConfig.other;
+              const s = statusConfig[c.status as StatusKey] || statusConfig.submitted;
+              const p = priorityConfig[((c as unknown as { priority?: string }).priority as keyof typeof priorityConfig | undefined) || "normal"];
+              const cat = categoryConfig[c.category as keyof typeof categoryConfig] || categoryConfig.other;
               const CatIcon = cat.icon;
               const ticketId = `TKT-${String(c.id).padStart(4, "0")}`;
 
@@ -420,18 +397,14 @@ export default function ComplaintsPage() {
                         : "border-[#e2ebe6] hover:border-[#5a6e63]/40"
                     }`}
                   >
-                    <div
-                      className={`absolute left-0 top-0 bottom-0 w-1 ${s.dot}`}
-                    />
+                    <div className={`absolute left-0 top-0 bottom-0 w-1 ${s.dot}`} />
                     <div className="relative pl-5 pr-4 py-4">
                       <div className="flex items-center justify-between gap-3 mb-2.5 flex-wrap">
                         <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                           <span className="text-[11px] font-mono font-bold text-[#227736] bg-[#eaf6ee] px-2 py-0.5 rounded-md border border-[#c8e6d1] shrink-0">
                             {ticketId}
                           </span>
-                          <span
-                            className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${p.color} shrink-0`}
-                          >
+                          <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${p.color} shrink-0`}>
                             <Tag size={8} />
                             {p.label}
                           </span>
@@ -440,9 +413,7 @@ export default function ComplaintsPage() {
                             {cat.label}
                           </span>
                         </div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${s.bg} ${s.text} ${s.border} shrink-0`}
-                        >
+                        <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${s.bg} ${s.text} ${s.border} shrink-0`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
                           {s.label}
                         </span>
@@ -465,10 +436,7 @@ export default function ComplaintsPage() {
                           </span>
                         )}
                         <div className="flex-1" />
-                        <ArrowRight
-                          size={13}
-                          className="text-[#5a6e63] group-hover:text-[#227736] group-hover:translate-x-0.5 transition-all"
-                        />
+                        <ArrowRight size={13} className="text-[#5a6e63] group-hover:text-[#227736] group-hover:translate-x-0.5 transition-all" />
                       </div>
                     </div>
                   </Link>
@@ -522,12 +490,8 @@ export default function ComplaintsPage() {
                       <Plus size={20} />
                     </div>
                     <div>
-                      <h2 className="text-lg font-extrabold tracking-tight">
-                        New Complaint Ticket
-                      </h2>
-                      <p className="text-[11px] text-white/70 mt-0.5">
-                        A ticket ID will be generated automatically
-                      </p>
+                      <h2 className="text-lg font-extrabold tracking-tight">New Complaint Ticket</h2>
+                      <p className="text-[11px] text-white/70 mt-0.5">A ticket ID will be generated automatically</p>
                     </div>
                   </div>
                   <motion.button
@@ -550,56 +514,80 @@ export default function ComplaintsPage() {
                     <p className="text-xs font-semibold">{submitError}</p>
                   </div>
                 )}
+                
+                {/* Title */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a6e63] mb-1.5">
                     Subject
                   </label>
                   <input
                     value={formData.title}
-                    onChange={(e) =>
-                      setFormData({ ...formData, title: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                     placeholder="Short summary of the issue"
                     required
                     disabled={submitting}
                     className="w-full px-4 py-2.5 rounded-xl text-sm border border-[#e2ebe6] bg-white text-[#0f1d17] placeholder:text-[#5a6e63]/60 focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 outline-none transition-all duration-300 disabled:opacity-60"
                   />
                 </div>
-                <div>
+
+                {/* Category (Custom Dropdown - No Blue) */}
+                <div className="relative" ref={categoryRef}>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a6e63] mb-1.5">
                     Category
                   </label>
-                  <div className="relative">
-                    <select
-                      value={formData.category}
-                      onChange={(e) =>
-                        setFormData({ ...formData, category: e.target.value })
-                      }
-                      disabled={submitting}
-                      className="w-full appearance-none px-4 pr-9 py-2.5 rounded-xl text-sm border border-[#e2ebe6] bg-white text-[#0f1d17] focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 outline-none transition-all duration-300 cursor-pointer disabled:opacity-60"
-                    >
-                      <option value="classroom">Classroom</option>
-                      <option value="lab">Computer Lab</option>
-                      <option value="electricity">Electricity</option>
-                      <option value="wifi">Wi-Fi</option>
-                      <option value="furniture">Furniture</option>
-                      <option value="other">Other</option>
-                    </select>
-                    <ChevronDown
-                      size={14}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a6e63] pointer-events-none"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+                    disabled={submitting}
+                    className="w-full flex items-center justify-between px-4 py-2.5 text-sm rounded-xl bg-white border border-[#e2ebe6] focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 outline-none transition-all duration-300 disabled:opacity-60"
+                  >
+                    <span className="text-[#0f1d17]">{selectedCategoryLabel}</span>
+                    <ChevronDown size={14} className={cn("text-[#5a6e63] transition-transform duration-200", isCategoryOpen && "rotate-180")} />
+                  </button>
+                  
+                  <AnimatePresence>
+                    {isCategoryOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -5 }}
+                        className="absolute z-30 w-full mt-2 bg-white border border-[#e2ebe6] rounded-xl shadow-xl overflow-hidden"
+                      >
+                        <ul className="py-1 max-h-60 overflow-y-auto">
+                          {CATEGORY_OPTIONS.map((c) => (
+                            <li
+                              key={c.value}
+                              onClick={() => {
+                                setFormData({ ...formData, category: c.value });
+                                setIsCategoryOpen(false);
+                              }}
+                              className={cn(
+                                "px-4 py-2.5 text-sm cursor-pointer transition-colors flex items-center justify-between",
+                                formData.category === c.value
+                                  ? "bg-[#eaf6ee] text-[#227736] font-bold"
+                                  : "text-[#0f1d17] hover:bg-[#eaf6ee] hover:text-[#227736]"
+                              )}
+                            >
+                              {c.label}
+                              {formData.category === c.value && (
+                                <CheckCircle2 size={14} className="text-[#227736]" />
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
+
+                {/* Description */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5a6e63] mb-1.5">
                     Description
                   </label>
                   <textarea
                     value={formData.description}
-                    onChange={(e) =>
-                      setFormData({ ...formData, description: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     rows={4}
                     placeholder="Describe the issue — location, time, what happened..."
                     required
@@ -607,6 +595,8 @@ export default function ComplaintsPage() {
                     className="w-full px-4 py-2.5 rounded-xl text-sm resize-none border border-[#e2ebe6] bg-white text-[#0f1d17] placeholder:text-[#5a6e63]/60 focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 outline-none transition-all duration-300 disabled:opacity-60"
                   />
                 </div>
+
+                {/* Actions */}
                 <div className="flex gap-3 pt-3">
                   <motion.button
                     type="button"
