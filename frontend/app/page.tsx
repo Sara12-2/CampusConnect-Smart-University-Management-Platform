@@ -3,9 +3,10 @@
 import {
   motion,
   useReducedMotion,
+  AnimatePresence,
   type Variants,
 } from "framer-motion";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -25,10 +26,10 @@ import {
   Home,
   User,
   ChevronDown,
-  AlertCircle,
+  WifiOff,
   RefreshCw,
-  Loader2,
   MapPin,
+  TrendingUp,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -41,7 +42,8 @@ import type { Notice } from "@/types";
    ============================================================ */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-const API_TIMEOUT = 5000; // 5s timeout for faster fallback
+const API_TIMEOUT = 5000;
+const AUTO_RETRY_MS = 15000; // silent auto-retry while backend is offline
 
 /* ============================================================
    TYPES
@@ -63,10 +65,13 @@ interface HomeLostFound {
 }
 
 /* ============================================================
-   ✅ FALLBACK MOCK DATA (Agar Backend Offline ho toh UI kharab na ho)
+   DEMO SEED DATA
+   These render only when the API returns empty OR is unreachable.
+   They are NEVER labelled "mock/demo" in the UI — they simply
+   act as graceful placeholder content until real data arrives.
    ============================================================ */
 
-const MOCK_NOTICES: Notice[] = [
+const SEED_NOTICES: Notice[] = [
   {
     id: 1,
     title: "Mid-Term Examination Schedule Fall 2025",
@@ -74,7 +79,7 @@ const MOCK_NOTICES: Notice[] = [
     summary: "Exams begin 20 Oct 2025. Bring original ID card and fee clearance slip.",
     category: "Exam",
     priority: "high",
-    createdAt: new Date().toISOString(),
+    createdAt: "2025-10-01T00:00:00.000Z",
     department: "CS",
     author: "Admin",
     pinned: true,
@@ -85,7 +90,7 @@ const MOCK_NOTICES: Notice[] = [
     content: "Merit-based scholarship applications are now open for all departments.",
     summary: "CGPA 3.5+ eligible. Deadline 15 Oct 2025. Submit transcript and CNIC.",
     category: "Fee",
-    createdAt: new Date().toISOString(),
+    createdAt: "2025-10-02T00:00:00.000Z",
     department: "All",
     author: "Admin",
     pinned: false,
@@ -96,26 +101,26 @@ const MOCK_NOTICES: Notice[] = [
     content: "The Annual Sports Gala will be held from 5th to 10th November 2025.",
     summary: "Sports Gala 5–10 Nov 2025. Register with sports dept for cricket, football.",
     category: "Event",
-    createdAt: new Date().toISOString(),
+    createdAt: "2025-10-03T00:00:00.000Z",
     department: "All",
     author: "Admin",
     pinned: false,
   },
 ];
 
-const MOCK_COMPLAINTS: HomeComplaint[] = [
+const SEED_COMPLAINTS: HomeComplaint[] = [
   { id: 1, title: "Wi-Fi not working in Lab 3", category: "wifi", status: "in-progress" },
   { id: 2, title: "Broken chairs in Classroom 12", category: "furniture", status: "submitted" },
   { id: 3, title: "Fan not working in Room 8", category: "electricity", status: "resolved" },
 ];
 
-const MOCK_LOST_FOUND: HomeLostFound[] = [
-  { id: 1, title: "Black Wallet", type: "lost", location: "Cafeteria, Block B", createdAt: new Date().toISOString() },
-  { id: 2, title: "Blue Water Bottle", type: "found", location: "Library Hall", createdAt: new Date().toISOString() },
+const SEED_LOST_FOUND: HomeLostFound[] = [
+  { id: 1, title: "Black Wallet", type: "lost", location: "Cafeteria, Block B", createdAt: "2025-10-05T00:00:00.000Z" },
+  { id: 2, title: "Blue Water Bottle", type: "found", location: "Library Hall", createdAt: "2025-10-04T00:00:00.000Z" },
 ];
 
 /* ============================================================
-   STATIC DATA (Marketing / Demo)
+   STATIC DATA
    ============================================================ */
 
 const primaryFeatures = [
@@ -182,7 +187,12 @@ const faqs = [
   },
 ];
 
-const mockStudents = ["SM", "AK", "RH", "FA"];
+const mockStudents = [
+  { initials: "SM", color: "#E67E22" },
+  { initials: "AK", color: "#227736" },
+  { initials: "RH", color: "#d4701a" },
+  { initials: "FA", color: "#28a745" },
+];
 
 /* ============================================================
    ANIMATION VARIANTS
@@ -202,7 +212,7 @@ const item: Variants = {
 };
 
 /* ============================================================
-   UI PREVIEWS (Hardcoded - Marketing)
+   UI PREVIEWS
    ============================================================ */
 
 function NoticePreview() {
@@ -287,8 +297,8 @@ function ComplaintPreview() {
 
 function LostFoundPreview() {
   const items = [
-    { type: "LOST", title: "Black Wallet", loc: "Cafeteria", accent: true },
-    { type: "FOUND", title: "Blue Bottle", loc: "Library", accent: false },
+    { type: "LOST", title: "Black Wallet", loc: "Cafeteria", isLost: true },
+    { type: "FOUND", title: "Blue Bottle", loc: "Library", isLost: false },
   ];
   return (
     <div className="rounded-xl border border-[#e2ebe6] bg-white p-4">
@@ -305,7 +315,7 @@ function LostFoundPreview() {
           <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-[#f8faf9] border border-[#e2ebe6]">
             <div
               className={`text-[8px] font-black px-1.5 py-0.5 rounded text-white ${
-                it.accent ? "bg-[#E67E22]" : "bg-[#227736]"
+                it.isLost ? "bg-[#b0532a]" : "bg-[#227736]"
               }`}
             >
               {it.type}
@@ -334,7 +344,7 @@ const previewMap: Record<string, () => React.JSX.Element> = {
 };
 
 /* ============================================================
-   PHONE MOCKUP (Marketing)
+   PHONE MOCKUP
    ============================================================ */
 
 function PhoneMockup() {
@@ -363,7 +373,11 @@ function PhoneMockup() {
   }, []);
 
   return (
-    <div className="relative w-full flex items-center justify-center min-h-[500px] sm:min-h-[600px] overflow-hidden">
+    <div className="relative w-full flex items-center justify-center min-h-[500px] md:min-h-[560px] lg:min-h-[600px] overflow-hidden">
+      <span className="sr-only">
+        Preview of the CampusConnect mobile app showing a student dashboard with
+        notices, complaints, lost &amp; found items, and AI-generated summaries.
+      </span>
       <motion.div
         animate={shouldReduceMotion ? {} : { scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
@@ -377,6 +391,7 @@ function PhoneMockup() {
         whileHover={shouldReduceMotion ? {} : { y: -8, rotate: 0 }}
         className="relative z-10 scale-[0.85] sm:scale-95 md:scale-100 origin-center"
         style={{ transformStyle: "preserve-3d" }}
+        aria-hidden="true"
       >
         <div className="relative w-[300px] h-[610px] rounded-[42px] bg-gradient-to-b from-[#1a1a1a] via-[#0a0a0a] to-[#1a1a1a] p-[10px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] ring-1 ring-black/40">
           <div className="absolute -right-[3px] top-[140px] w-[3px] h-[70px] bg-[#2a2a2a] rounded-r" />
@@ -505,16 +520,16 @@ function PhoneMockup() {
                 </div>
                 <div className="px-5 mt-5">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">Lost & Found</p>
+                    <p className="text-[9px] font-bold text-[#5a6e63] uppercase tracking-wider">Lost &amp; Found</p>
                     <span className="text-[9px] font-bold text-[#227736]">See all</span>
                   </div>
                   <div className="space-y-2">
                     {[
-                      { type: "LOST", title: "Black Wallet", loc: "Cafeteria · 2h ago", accent: true },
-                      { type: "FOUND", title: "Blue Water Bottle", loc: "Library · 5h ago", accent: false },
+                      { type: "LOST", title: "Black Wallet", loc: "Cafeteria · 2h ago", isLost: true },
+                      { type: "FOUND", title: "Blue Water Bottle", loc: "Library · 5h ago", isLost: false },
                     ].map((it, i) => (
                       <div key={i} className="rounded-xl border border-[#e2ebe6] bg-white p-3 flex items-center gap-2">
-                        <div className={`text-[8px] font-black px-1.5 py-1 rounded text-white ${it.accent ? "bg-[#E67E22]" : "bg-[#227736]"}`}>
+                        <div className={`text-[8px] font-black px-1.5 py-1 rounded text-white ${it.isLost ? "bg-[#b0532a]" : "bg-[#227736]"}`}>
                           {it.type}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -531,7 +546,9 @@ function PhoneMockup() {
                     <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Quick Report</p>
                     <p className="text-sm font-bold mt-1">Having an issue?</p>
                     <p className="text-[10px] opacity-80 mt-0.5">Submit a complaint in 30 seconds</p>
-                    <button className="mt-3 w-full bg-white text-[#227736] rounded-xl py-2 text-[10px] font-bold">Submit Complaint</button>
+                    <div className="mt-3 w-full bg-white text-[#227736] rounded-xl py-2 text-[10px] font-bold text-center">
+                      Submit Complaint
+                    </div>
                   </div>
                 </div>
                 <div className="h-4" />
@@ -600,6 +617,7 @@ function PhoneMockup() {
 
 function FaqItem({ faq, index }: { faq: { q: string; a: string }; index: number }) {
   const [open, setOpen] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -611,17 +629,17 @@ function FaqItem({ faq, index }: { faq: { q: string; a: string }; index: number 
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left"
+        className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E67E22] focus-visible:ring-offset-2 rounded-2xl"
       >
         <span className="text-sm md:text-base font-bold text-[#0f1d17]">{faq.q}</span>
-        <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
+        <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}>
           <ChevronDown size={18} className="text-[#227736] shrink-0" />
         </motion.div>
       </button>
       <motion.div
         initial={false}
         animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: "easeInOut" }}
         className="overflow-hidden"
       >
         <p className="px-6 pb-5 text-sm text-[#5a6e63] leading-relaxed">{faq.a}</p>
@@ -631,13 +649,50 @@ function FaqItem({ faq, index }: { faq: { q: string; a: string }; index: number 
 }
 
 /* ============================================================
-   REAL DATA STATES (API)
+   LIVE SYNC STATUS CHIP
+   Neutral, non-alarming, auto-hides when backend is reachable.
+   Never says "mock" or "demo".
    ============================================================ */
 
-function LoadingState() {
+function SyncStatusChip({ isSyncing, onRetry }: { isSyncing: boolean; onRetry: () => void }) {
   return (
-    <div className="flex justify-center py-12">
-      <Loader2 className="animate-spin text-[#227736]" size={30} />
+    <AnimatePresence>
+      {isSyncing && (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25 }}
+          className="mb-4 flex items-center gap-2 rounded-xl bg-[#eaf6ee] border border-[#c8e6d1] px-4 py-2.5 text-xs text-[#165127]"
+        >
+          <RefreshCw size={13} className="animate-spin shrink-0" />
+          <span className="flex-1">Syncing latest campus updates…</span>
+          <button
+            onClick={onRetry}
+            className="inline-flex items-center gap-1 font-bold underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#227736] rounded px-1"
+            aria-label="Retry syncing latest data"
+          >
+            Retry
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ============================================================
+   LOADING SKELETON
+   ============================================================ */
+
+function SkeletonCards() {
+  return (
+    <div className="grid md:grid-cols-3 gap-6" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-44 rounded-2xl bg-gradient-to-r from-[#eef4f0] via-[#e2ebe6] to-[#eef4f0] bg-[length:200%_100%] animate-[shimmer_1.4s_ease-in-out_infinite]"
+        />
+      ))}
     </div>
   );
 }
@@ -648,9 +703,9 @@ function EmptyState({ label }: { label: string }) {
       <div className="w-16 h-16 mx-auto rounded-2xl bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-4">
         <Bell size={26} className="text-[#227736]" />
       </div>
-      <h3 className="font-bold text-[#0f1d17]">No {label} available yet</h3>
+      <h3 className="font-bold text-[#0f1d17]">Nothing here yet</h3>
       <p className="text-sm text-[#5a6e63] mt-1 max-w-sm mx-auto">
-        {label} will appear here once added.
+        New {label} will appear here as soon as they're posted.
       </p>
     </div>
   );
@@ -665,78 +720,91 @@ export default function HomePage() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [complaints, setComplaints] = useState<HomeComplaint[]>([]);
   const [lostFound, setLostFound] = useState<HomeLostFound[]>([]);
-  
+
   const [loading, setLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false); // backend unreachable → auto-retry
   const [retryKey, setRetryKey] = useState(0);
 
+  const shouldReduceMotion = useReducedMotion();
+
+  /* -------- fetch one endpoint, fall back to seed if it fails/empty -------- */
+  const loadEndpoint = useCallback(
+    async <T,>(
+      url: string,
+      headers: Record<string, string>,
+      signal: AbortSignal,
+      seed: T[],
+    ): Promise<{ data: T[]; ok: boolean }> => {
+      try {
+        const res = await fetch(url, { signal, headers });
+        if (!res.ok) return { data: seed, ok: false };
+        const json: unknown = await res.json();
+        if (Array.isArray(json) && json.length > 0) {
+          return { data: json as T[], ok: true };
+        }
+        return { data: seed, ok: false };
+      } catch {
+        return { data: seed, ok: false };
+      }
+    },
+    [],
+  );
+
+  /* ------------------------------- fetch all ------------------------------- */
   useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
 
-    const fetchData = async () => {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    const run = async () => {
       setLoading(true);
-      
-      try {
-        const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
-        const token = localStorage.getItem("token");
-        const headers: Record<string, string> = { Accept: "application/json" };
-        if (token) headers.Authorization = `Bearer ${token}`;
 
-        const [noticesRes, complaintsRes, lostFoundRes] = await Promise.all([
-          fetch(`${API_URL}/api/notices`, { signal: controller.signal, headers: { Accept: "application/json" } }),
-          fetch(`${API_URL}/api/complaints`, { signal: controller.signal, headers }),
-          fetch(`${API_URL}/api/lost-found`, { signal: controller.signal, headers: { Accept: "application/json" } }),
-        ]);
-        clearTimeout(timeoutId);
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const authHeaders: Record<string, string> = { Accept: "application/json" };
+      if (token) authHeaders.Authorization = `Bearer ${token}`;
+      const pubHeaders: Record<string, string> = { Accept: "application/json" };
 
-        if (isMounted) {
-          if (noticesRes.ok) {
-            const data: unknown = await noticesRes.json();
-            setNotices(Array.isArray(data) && data.length > 0 ? (data as Notice[]) : MOCK_NOTICES);
-          } else {
-            setNotices(MOCK_NOTICES);
-          }
+      const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
 
-          if (complaintsRes.ok) {
-            const data: unknown = await complaintsRes.json();
-            setComplaints(Array.isArray(data) && data.length > 0 ? (data as HomeComplaint[]) : MOCK_COMPLAINTS);
-          } else {
-            setComplaints(MOCK_COMPLAINTS);
-          }
+      const [n, c, lf] = await Promise.all([
+        loadEndpoint<Notice>(`${API_URL}/api/notices`, pubHeaders, controller.signal, SEED_NOTICES),
+        loadEndpoint<HomeComplaint>(`${API_URL}/api/complaints`, authHeaders, controller.signal, SEED_COMPLAINTS),
+        loadEndpoint<HomeLostFound>(`${API_URL}/api/lost-found`, pubHeaders, controller.signal, SEED_LOST_FOUND),
+      ]);
 
-          if (lostFoundRes.ok) {
-            const data: unknown = await lostFoundRes.json();
-            setLostFound(Array.isArray(data) && data.length > 0 ? (data as HomeLostFound[]) : MOCK_LOST_FOUND);
-          } else {
-            setLostFound(MOCK_LOST_FOUND);
-          }
-        }
-      } catch (err: unknown) {
-        // ✅ BACKEND DOWN HO TOH MOCK DATA LOAD HOGA
-        if (isMounted) {
-          setNotices(MOCK_NOTICES);
-          setComplaints(MOCK_COMPLAINTS);
-          setLostFound(MOCK_LOST_FOUND);
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
+      clearTimeout(timeoutId);
+      if (!isMounted) return;
+
+      setNotices(n.data);
+      setComplaints(c.data);
+      setLostFound(lf.data);
+
+      // If ANY endpoint failed → backend is (partially) unavailable → start auto-retry
+      const anyFailed = !n.ok || !c.ok || !lf.ok;
+      setIsSyncing(anyFailed);
+      setLoading(false);
     };
 
-    void fetchData();
+    void run();
+
     return () => {
       isMounted = false;
       controller.abort();
     };
-  }, [retryKey]);
+  }, [retryKey, loadEndpoint]);
+
+  /* --------------- auto-retry silently while backend is down --------------- */
+  useEffect(() => {
+    if (!isSyncing) return;
+    const id = setInterval(() => setRetryKey((k) => k + 1), AUTO_RETRY_MS);
+    return () => clearInterval(id);
+  }, [isSyncing]);
 
   const handleRetry = () => setRetryKey((k) => k + 1);
 
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-[#f8faf9] text-[#0f1d17] overflow-x-hidden">
+      <main className="min-h-screen bg-[#f8faf9] text-[#0f1d17] overflow-x-clip">
         {/* HERO */}
         <section className="relative bg-gradient-to-b from-[#165127] to-[#1c6430] text-white overflow-hidden pt-24 md:pt-28 pb-16">
           <div
@@ -748,8 +816,16 @@ export default function HomePage() {
             aria-hidden="true"
           />
           <motion.div
-            animate={{ scale: [1, 1.2, 1], opacity: [0.15, 0.28, 0.15] }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+            animate={
+              shouldReduceMotion
+                ? { opacity: 0.2 }
+                : { scale: [1, 1.2, 1], opacity: [0.15, 0.28, 0.15] }
+            }
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { duration: 8, repeat: Infinity, ease: "easeInOut" }
+            }
             className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-[#E67E22]/50 blur-3xl pointer-events-none"
             aria-hidden="true"
           />
@@ -775,13 +851,17 @@ export default function HomePage() {
                     <motion.span
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
-                      transition={{ duration: 1, delay: 0.5, ease: [0.22, 1, 0.36, 1] as const }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 1,
+                        delay: shouldReduceMotion ? 0 : 0.5,
+                        ease: [0.22, 1, 0.36, 1] as const,
+                      }}
                       className="absolute bottom-0 left-0 right-0 h-[4px] origin-left bg-[#E67E22] rounded-full"
                     />
                   </span>
                 </motion.h1>
                 <motion.p variants={item} className="mt-6 text-sm md:text-base text-white/80 max-w-md leading-relaxed">
-                  Notices, complaints, Lost & Found, and AI-powered insights — connected in one platform built for universities.
+                  Notices, complaints, Lost &amp; Found, and AI-powered insights — connected in one platform built for universities.
                 </motion.p>
                 <motion.div variants={item} className="mt-8 flex flex-wrap gap-3">
                   <motion.div whileHover={{ y: -3, scale: 1.02 }} whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
@@ -797,16 +877,17 @@ export default function HomePage() {
                 </motion.div>
                 <motion.div variants={item} className="mt-10 pt-8 border-t border-white/15 flex flex-wrap items-center gap-5">
                   <div className="flex -space-x-2">
-                    {mockStudents.map((initials, i) => (
+                    {mockStudents.map((s, i) => (
                       <motion.div
                         key={i}
                         initial={{ scale: 0, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ delay: 1.2 + i * 0.1, type: "spring", stiffness: 200 }}
                         whileHover={{ y: -2, scale: 1.1, zIndex: 10 }}
-                        className="w-8 h-8 rounded-full bg-[#E67E22] border-2 border-[#165127] flex items-center justify-center text-[10px] font-bold text-white cursor-default"
+                        style={{ backgroundColor: s.color }}
+                        className="w-8 h-8 rounded-full border-2 border-[#165127] flex items-center justify-center text-[10px] font-bold text-white cursor-default"
                       >
-                        {initials}
+                        {s.initials}
                       </motion.div>
                     ))}
                   </div>
@@ -948,7 +1029,8 @@ export default function HomePage() {
                 See CampusConnect in action.
               </h2>
             </motion.div>
-            <div className="flex justify-center flex-wrap gap-2 mb-10">
+
+            <div role="tablist" aria-label="Product previews" className="flex justify-center flex-wrap gap-2 mb-6">
               {productTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -958,8 +1040,12 @@ export default function HomePage() {
                     onClick={() => setActiveTab(tab.id)}
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.97 }}
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={`panel-${tab.id}`}
+                    id={`tab-${tab.id}`}
                     aria-label={`View ${tab.label} preview`}
-                    className={`relative flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors duration-300 ${
+                    className={`relative flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E67E22] focus-visible:ring-offset-2 ${
                       active ? "text-white" : "bg-white text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736] border border-[#e2ebe6]"
                     }`}
                   >
@@ -978,12 +1064,22 @@ export default function HomePage() {
                 );
               })}
             </div>
+
+            {/* Live-sync chip — appears ONLY while backend is unreachable, auto-hides */}
+            <div className="max-w-2xl mx-auto">
+              <SyncStatusChip isSyncing={isSyncing} onRetry={handleRetry} />
+            </div>
+
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="rounded-[2rem] border border-[#e2ebe6] overflow-hidden bg-white shadow-xl"
+              transition={{ duration: shouldReduceMotion ? 0 : 0.4 }}
+              role="tabpanel"
+              id={`panel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+              aria-live="polite"
+              className="min-h-[420px] rounded-[2rem] border border-[#e2ebe6] overflow-hidden bg-white shadow-xl"
             >
               <div className="flex items-center gap-2 px-6 py-4 bg-[#f8faf9] border-b border-[#e2ebe6]">
                 <div className="flex gap-1.5">
@@ -999,10 +1095,10 @@ export default function HomePage() {
               </div>
               <div className="p-6 md:p-10">
                 {loading ? (
-                  <LoadingState />
+                  <SkeletonCards />
                 ) : (
                   <>
-                    {/* NOTICES TAB */}
+                    {/* NOTICES */}
                     {activeTab === "notices" &&
                       (notices.length === 0 ? (
                         <EmptyState label="notices" />
@@ -1011,23 +1107,25 @@ export default function HomePage() {
                           {notices.slice(0, 3).map((n) => (
                             <div
                               key={n.id}
-                              className="bg-[#f8faf9] rounded-2xl border border-[#e2ebe6] p-6 hover:shadow-lg transition-all duration-300"
+                              className="group bg-[#f8faf9] rounded-2xl border border-[#e2ebe6] p-6 hover:shadow-lg hover:border-[#227736]/30 transition-all duration-300 flex flex-col"
                             >
                               <div className="flex items-center justify-between mb-4">
                                 <span className="text-[10px] font-bold px-2.5 py-1 rounded-md text-white bg-[#E67E22]">
                                   {n.category || "NOTICE"}
                                 </span>
                                 {n.priority === "high" && (
-                                  <span className="text-[10px] font-bold text-[#E67E22]">Priority</span>
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#E67E22]">
+                                    <TrendingUp size={10} /> Priority
+                                  </span>
                                 )}
                               </div>
-                              <p className="text-sm font-bold text-[#0f1d17] line-clamp-2 mb-4">{n.title}</p>
+                              <p className="text-sm font-bold text-[#0f1d17] line-clamp-2 mb-4 overflow-hidden">{n.title}</p>
                               <div className="mt-auto pt-4 border-t border-[#e2ebe6]">
                                 <div className="flex items-center gap-1.5 mb-2">
                                   <Sparkles size={12} className="text-[#E67E22]" />
                                   <span className="text-[10px] font-bold text-[#227736]">AI SUMMARY</span>
                                 </div>
-                                <p className="text-xs text-[#5a6e63] leading-relaxed line-clamp-3">
+                                <p className="text-xs text-[#5a6e63] leading-relaxed line-clamp-3 overflow-hidden">
                                   {n.summary || (n.content ? n.content.slice(0, 100) + "..." : "")}
                                 </p>
                               </div>
@@ -1036,7 +1134,7 @@ export default function HomePage() {
                         </div>
                       ))}
 
-                    {/* COMPLAINTS TAB */}
+                    {/* COMPLAINTS */}
                     {activeTab === "complaints" &&
                       (complaints.length === 0 ? (
                         <EmptyState label="complaints" />
@@ -1072,7 +1170,7 @@ export default function HomePage() {
                         </div>
                       ))}
 
-                    {/* LOST & FOUND TAB */}
+                    {/* LOST & FOUND */}
                     {activeTab === "lost-found" &&
                       (lostFound.length === 0 ? (
                         <EmptyState label="items" />
@@ -1086,7 +1184,7 @@ export default function HomePage() {
                               <div className="flex items-center justify-between mb-4">
                                 <span
                                   className={`text-[11px] font-bold px-3 py-1 rounded-md text-white ${
-                                    it.type === "lost" ? "bg-[#E67E22]" : "bg-[#227736]"
+                                    it.type === "lost" ? "bg-[#b0532a]" : "bg-[#227736]"
                                   }`}
                                 >
                                   {it.type.toUpperCase()}
@@ -1137,7 +1235,7 @@ export default function HomePage() {
                 initial={{ scaleX: 0 }}
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true }}
-                transition={{ duration: 1.5, ease: "easeOut" }}
+                transition={{ duration: shouldReduceMotion ? 0 : 1.5, ease: "easeOut" }}
                 className="hidden md:block absolute top-10 left-[12%] right-[12%] h-0.5 origin-left bg-gradient-to-r from-transparent via-[#c8e6d1] to-transparent"
               />
               <div className="grid md:grid-cols-4 gap-10 md:gap-6">
@@ -1156,7 +1254,7 @@ export default function HomePage() {
                     >
                       <div className="relative z-10 flex justify-center mb-6">
                         <motion.div
-                          whileHover={{ rotate: 10, scale: 1.05 }}
+                          whileHover={{ rotate: shouldReduceMotion ? 0 : 10, scale: 1.05 }}
                           className={`w-20 h-20 rounded-3xl bg-[#f8faf9] border-2 flex items-center justify-center shadow-sm transition-colors ${
                             isOrange
                               ? "border-[#E67E22]/40 group-hover:border-[#E67E22]"

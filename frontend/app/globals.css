@@ -246,3 +246,8 @@ body {
   border-color: #E67E22;
   box-shadow: 0 0 0 4px rgba(230, 126, 34, 0.1);
 }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
