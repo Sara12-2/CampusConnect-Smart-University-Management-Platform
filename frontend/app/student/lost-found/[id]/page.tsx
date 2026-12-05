@@ -5,23 +5,18 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft,
-  MapPin,
-  Calendar,
-  User,
-  X,
-  FileCheck,
-  Loader2,
-  AlertCircle,
+  ArrowLeft, MapPin, Calendar, User, X, FileCheck, 
+  Loader2, AlertCircle, Image as ImageIcon
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import EmptyState from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 import type { LostFoundItem } from "@/types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
 export default function ItemDetail() {
   const params = useParams();
@@ -53,7 +48,6 @@ export default function ItemDetail() {
   }, [itemId]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchItem();
   }, [fetchItem]);
 
@@ -141,43 +135,53 @@ export default function ItemDetail() {
       </Link>
 
       <div className="bg-white rounded-3xl border border-[#e2ebe6] overflow-hidden shadow-sm">
-        {/* Header */}
-        <div
-          className={`h-56 bg-gradient-to-br flex items-center justify-center text-white ${
-            item.type === "lost"
-              ? "from-[#E67E22] to-[#D35400]"
-              : "from-[#227736] to-[#28a745]"
-          }`}
-        >
-          <div className="text-center">
-            <div className="w-20 h-20 mx-auto rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mb-3">
-              <FileCheck size={36} />
+        
+        {/* ✅ HEADER: Image dikhayein agar mojood ho */}
+        <div className="relative h-64 bg-gray-100 flex items-center justify-center overflow-hidden">
+          {item.imageUrl ? (
+            // Agar image hai to bada banner image dikhayein
+            <img 
+              src={`${API_URL}${item.imageUrl}`} 
+              alt={item.title} 
+              className="w-full h-full object-cover" 
+            />
+          ) : (
+            // Agar image nahi hai to gradient placeholder dikhayein
+            <div
+              className={`w-full h-full flex flex-col items-center justify-center text-white ${
+                item.type === "lost"
+                  ? "bg-gradient-to-br from-[#E67E22] to-[#D35400]"
+                  : "bg-gradient-to-br from-[#227736] to-[#28a745]"
+              }`}
+            >
+              <div className="w-20 h-20 mx-auto rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mb-3">
+                <ImageIcon size={36} />
+              </div>
+              <p className="text-sm opacity-90 uppercase font-bold tracking-wider">
+                No Image Provided
+              </p>
             </div>
-            <p className="text-sm opacity-90 uppercase font-bold tracking-wider">
+          )}
+          
+          {/* Type Badge (Image ke upar) */}
+          <div className="absolute top-4 left-4">
+            <span className={`px-3 py-1 rounded-lg text-xs font-bold text-white uppercase tracking-wider ${
+              item.type === 'lost' ? 'bg-[#E67E22]' : 'bg-[#227736]'
+            }`}>
               {item.type}
-            </p>
+            </span>
           </div>
         </div>
 
         <div className="p-8">
-          <Badge
-            className={
-              item.type === "lost"
-                ? "bg-[#fdf2e3] text-[#B45A0B] border-[#E67E22]/40"
-                : "bg-[#eaf6ee] text-[#227736] border-[#c8e6d1]"
-            }
-          >
-            {item.type}
-          </Badge>
-
-          <h1 className="text-3xl font-extrabold text-[#0f1d17] mt-3">
+          <h1 className="text-3xl font-extrabold text-[#0f1d17] mt-1">
             {item.title}
           </h1>
-          <p className="text-[#5a6e63] mt-3 leading-relaxed">
+          <p className="text-[#5a6e63] mt-3 leading-relaxed text-sm">
             {item.description}
           </p>
 
-          <div className="grid grid-cols-2 gap-4 mt-6 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 text-sm">
             <div className="flex items-center gap-2 text-[#5a6e63]">
               <MapPin size={15} className="text-[#E67E22]" />{" "}
               {item.location || "N/A"}
@@ -193,7 +197,7 @@ export default function ItemDetail() {
           </div>
 
           {item.type === "found" && (
-            <div className="mt-8">
+            <div className="mt-8 pt-6 border-t border-[#e2ebe6]">
               <Button
                 onClick={() => setClaimOpen(true)}
                 variant="secondary"
@@ -211,7 +215,7 @@ export default function ItemDetail() {
               animate={{ opacity: 1, y: 0 }}
               className="mt-5 p-4 bg-[#eaf6ee] border border-[#c8e6d1] rounded-xl text-[#227736] text-sm font-semibold"
             >
-              ✅ Claim submitted successfully! Admin will verify it.
+               Claim submitted successfully! Admin will verify it.
             </motion.div>
           )}
         </div>
