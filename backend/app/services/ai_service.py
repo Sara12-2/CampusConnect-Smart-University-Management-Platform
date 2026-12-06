@@ -25,11 +25,11 @@ IDENTITY_REPLY_EN = (
     "Smart University Management Platform.\n\n"
     "I am here to assist university students, faculty, and administrative staff. "
     "Here is what I can help you with:\n\n"
-    "- Smart Notice Board: Official announcements, examination schedules, deadlines, and AI summaries.\n\n"
-    "- Complaints & Grievance Redressal: Submitting and tracking issues (Wi-Fi, electricity, lab equipment, maintenance).\n\n"
-    "- Lost & Found: Reporting lost items, finding misplaced property, and filing verified ownership claims.\n\n"
-    "- Scholarships & Financial Aid: Merit & need-based scholarship criteria, CGPA rules, and submission dates.\n\n"
-    "- University Guidelines: Campus policies, office timings, departmental contacts, and administration.\n\n"
+    "- **Smart Notice Board:** Official announcements, examination schedules, deadlines, and AI summaries.\n"
+    "- **Complaints & Grievance Redressal:** Submitting and tracking issues (Wi-Fi, electricity, lab equipment, maintenance).\n"
+    "- **Lost & Found:** Reporting lost items, finding misplaced property, and filing verified ownership claims.\n"
+    "- **Scholarships & Financial Aid:** Merit & need-based scholarship criteria, CGPA rules, and submission dates.\n"
+    "- **University Guidelines:** Campus policies, office timings, departmental contacts, and administration.\n\n"
     "How can I help you today?"
 )
 
@@ -38,14 +38,15 @@ IDENTITY_REPLY_UR = (
     "Smart University Management Platform ka official AI guide.\n\n"
     "Main university students, faculty, aur staff ki madad ke liye hoon. "
     "Main aapko in cheezon mein guide kar sakta hoon:\n\n"
-    "- **Smart Notice Board:** Official notices, exam schedules, deadlines, aur summaries.\n\n"
-    "- **Complaints & Grievances:** Wi-Fi, bijli, lab equipment, ya maintenance ki complaint darj aur track karna.\n\n"
-    "- **Lost & Found:** Gumshuda cheezon ki report karna aur verified ownership claim submit karna.\n\n"
-    "- **Scholarships & Financial Aid:** Merit aur need-based scholarship criteria, CGPA rules, aur last dates.\n\n"
+    "- **Smart Notice Board:** Official notices, exam schedules, deadlines, aur summaries.\n"
+    "- **Complaints & Grievances:** Wi-Fi, bijli, lab equipment, ya maintenance ki complaint darj aur track karna.\n"
+    "- **Lost & Found:** Gumshuda cheezon ki report karna aur verified ownership claim submit karna.\n"
+    "- **Scholarships & Financial Aid:** Merit aur need-based scholarship criteria, CGPA rules, aur last dates.\n"
     "- **University Guidelines:** Campus policies, office timings, aur department contact numbers.\n\n"
     "Aaj main aapki kya madad kar sakta hoon?"
 )
 
+# ✅ FIX: Multiple greeting variants (how are you, good morning, etc.)
 GREETING_REPLY_EN = (
     "Hello! Welcome to CampusConnect. How can I assist you today with notices, "
     "complaints, lost & found items, scholarships, or campus policies?"
@@ -56,22 +57,49 @@ GREETING_REPLY_UR = (
     "complaints, lost & found, scholarships, ya campus policies ke baare mein kya madad kar sakta hoon?"
 )
 
+HOW_ARE_YOU_REPLY_EN = (
+    "I'm doing well, thank you for asking! How can I assist you today "
+    "with CampusConnect — notices, complaints, lost & found, or scholarships?"
+)
+
+HOW_ARE_YOU_REPLY_UR = (
+    "Main bilkul theek hoon, shukriya poochne ke liye! "
+    "Aaj main CampusConnect ke baare mein — notices, complaints, lost & found, "
+    "ya scholarships — kya madad kar sakta hoon?"
+)
+
+GOOD_MORNING_REPLY_EN = (
+    "Good morning! Welcome to CampusConnect. How can I help you today?"
+)
+
+GOOD_MORNING_REPLY_UR = (
+    "Subah bakhair! CampusConnect mein khush aamdeed. Aaj kya madad chahiye?"
+)
+
+GOOD_EVENING_REPLY_EN = (
+    "Good evening! Welcome to CampusConnect. How can I help you today?"
+)
+
+GOOD_EVENING_REPLY_UR = (
+    "Shaam bakhair! CampusConnect mein khush aamdeed. Aaj kya madad chahiye?"
+)
+
 OUT_OF_SCOPE_REPLY_EN = (
     "I don't have information about that. I can only provide answers about CampusConnect and university operations:\n\n"
-    "- Smart Notice Board: Announcements, exam schedules, deadlines, and official events.\n\n"
-    "- Complaints & Grievances: Submitting, tracking, Wi-Fi, electricity, lab, and maintenance issues.\n\n"
-    "- Lost & Found: Reporting lost belongings, claiming found items, and proof of ownership.\n\n"
-    "- Scholarships & Financial Aid: Eligibility criteria, CGPA requirements, and application deadlines.\n\n"
+    "- Smart Notice Board: Announcements, exam schedules, deadlines, and official events.\n"
+    "- Complaints & Grievances: Submitting, tracking, Wi-Fi, electricity, lab, and maintenance issues.\n"
+    "- Lost & Found: Reporting lost belongings, claiming found items, and proof of ownership.\n"
+    "- Scholarships & Financial Aid: Eligibility criteria, CGPA requirements, and application deadlines.\n"
     "- University Information: Campus policies, office timings, administration, and contact details.\n\n"
     "Please feel free to ask questions related to these university topics, or contact the university office for further assistance."
 )
 
 OUT_OF_SCOPE_REPLY_UR = (
     "Maaf kijiye, mere paas is topic ki maloomat nahi hain. Main sirf CampusConnect aur university se mutaliq sawalon ke jawab de sakta hoon:\n\n"
-    "- **Smart Notice Board:** Official announcements, exam schedules, deadlines, aur campus events.\n\n"
-    "- **Complaints & Grievances:** Wi-Fi, electricity, lab, aur maintenance ki complaints darj aur track karna.\n\n"
-    "- **Lost & Found:** Gumshuda cheezon ki report karna aur mili hui cheez claim karna.\n\n"
-    "- **Scholarships & Financial Aid:** Merit aur need-based criteria, CGPA requirements, aur deadlines.\n\n"
+    "- **Smart Notice Board:** Official announcements, exam schedules, deadlines, aur campus events.\n"
+    "- **Complaints & Grievances:** Wi-Fi, electricity, lab, aur maintenance ki complaints darj aur track karna.\n"
+    "- **Lost & Found:** Gumshuda cheezon ki report karna aur mili hui cheez claim karna.\n"
+    "- **Scholarships & Financial Aid:** Merit aur need-based criteria, CGPA requirements, aur deadlines.\n"
     "- **University Information:** Campus policies, office timings, administration, aur contact numbers.\n\n"
     "Baraye mehrbani university se mutaliq koi sawal puchein ya mazeed madad ke liye university office se rabta karein."
 )
@@ -111,6 +139,13 @@ UNIVERSITY_WHITELIST = [
     "kitabein", "dakhla", "chutti", "chuttiyan", "challan", "bijli",
     "parhai", "masla", "maslay", "dastar", "dafatar", "daftar", "feesein",
     "midterm", "finals", "datesheet", "plagiarism", "turnitin", "cleanliness",
+    # ✅ FIX: More common university-related words
+    "bottle", "wallet", "phone", "keys", "bag", "id", "mobile", "laptop",
+    "professor", "instructor", "class", "room", "block", "building",
+    "marks", "transcript", "result", "holiday", "vacation", "leave", "break",
+    "canteen", "cafeteria", "food", "transport", "bus", "security",
+    "counseling", "advisor", "registration", "enrollment", "admission",
+    "documents", "certificate", "degree", "convocation", "alumni",
 ]
 
 
@@ -125,9 +160,11 @@ def detect_language(text: str) -> str:
     return "en"
 
 
-def resolve_response_language(text: str, preferred_language: str = "en") -> str:
-    """Always return English as the chatbot response language."""
-    return "en"
+def resolve_response_language(text: str, preferred_language: str = "auto") -> str:
+    """✅ FIX: Auto-detect language instead of always returning English."""
+    if preferred_language in ("en", "roman_urdu"):
+        return preferred_language
+    return detect_language(text)
 
 
 def is_roman_urdu(text: str) -> bool:
@@ -202,30 +239,45 @@ def is_identity_query(text: str) -> bool:
         return True
 
     identity_phrases = [
-        "who are you",
-        "what are you",
-        "tell me about yourself",
-        "tell me about you",
-        "about yourself",
-        "introduce yourself",
-        "introduction",
-        "what can you do",
-        "what do you do",
-        "who created you",
-        "what is your name",
-        "your name",
-        "tum kon ho",
-        "tum kaun ho",
-        "aap kon ho",
-        "aap kon hain",
-        "aap kaun hain",
-        "apna taaruf",
-        "tum kya kar sakte ho",
-        "aap kya kar sakte hain",
-        "tumhara naam kya hai",
-        "aapka naam kya hai",
+        "who are you", "what are you", "tell me about yourself",
+        "tell me about you", "about yourself", "introduce yourself",
+        "introduction", "what can you do", "what do you do",
+        "who created you", "what is your name", "your name",
+        "tum kon ho", "tum kaun ho", "aap kon ho", "aap kon hain",
+        "aap kaun hain", "apna taaruf", "tum kya kar sakte ho",
+        "aap kya kar sakte hain", "tumhara naam kya hai", "aapka naam kya hai",
     ]
     return any(p in cleaned for p in identity_phrases)
+
+
+def is_how_are_you_query(text: str) -> bool:
+    """✅ NEW: Detect 'how are you' type queries separately."""
+    if not text:
+        return False
+    t = text.lower().strip()
+    cleaned = re.sub(r"[^\w\s]", " ", t)
+    phrases = [
+        "how are you", "how r u", "how do you do",
+        "kya haal hai", "kya haal", "kaise ho", "kaise hain",
+        "kaisi ho", "kaisi hain", "aap kaise hain", "tum kaise ho",
+    ]
+    return any(p in cleaned for p in phrases)
+
+
+def is_good_morning_query(text: str) -> bool:
+    """✅ NEW: Detect 'good morning' type queries."""
+    if not text:
+        return False
+    t = text.lower().strip()
+    return any(p in t for p in ["good morning", "subah bakhair", "morning"])
+
+
+def is_good_evening_query(text: str) -> bool:
+    """✅ NEW: Detect 'good evening' type queries."""
+    if not text:
+        return False
+    t = text.lower().strip()
+    return any(p in t for p in ["good evening", "shaam bakhair", "good night", "evening"])
 
 
 def is_greeting_query(text: str) -> bool:
@@ -235,7 +287,7 @@ def is_greeting_query(text: str) -> bool:
     t = text.lower().strip()
     cleaned = re.sub(r"[^\w\s]", " ", t)
     tokens = cleaned.split()
-    if len(tokens) <= 5:
+    if len(tokens) <= 6:
         greeting_words = {"hi", "hello", "hey", "greetings", "salam", "salaam", "assalam", "aoa", "assalamualaikum"}
         if set(tokens).intersection(greeting_words):
             return True
@@ -303,9 +355,24 @@ def get_identity_message(language: str = "en") -> str:
     return IDENTITY_REPLY_UR if language == "roman_urdu" else IDENTITY_REPLY_EN
 
 
-def get_greeting_message(language: str = "en") -> str:
-    """Returns greeting message in English or Roman Urdu."""
-    return GREETING_REPLY_UR if language == "roman_urdu" else GREETING_REPLY_EN
+def get_greeting_message(text: str = "", language: str = "en") -> str:
+    """✅ FIX: Returns appropriate greeting based on sub-type."""
+    if language == "roman_urdu":
+        if is_how_are_you_query(text):
+            return HOW_ARE_YOU_REPLY_UR
+        if is_good_morning_query(text):
+            return GOOD_MORNING_REPLY_UR
+        if is_good_evening_query(text):
+            return GOOD_EVENING_REPLY_UR
+        return GREETING_REPLY_UR
+    else:
+        if is_how_are_you_query(text):
+            return HOW_ARE_YOU_REPLY_EN
+        if is_good_morning_query(text):
+            return GOOD_MORNING_REPLY_EN
+        if is_good_evening_query(text):
+            return GOOD_EVENING_REPLY_EN
+        return GREETING_REPLY_EN
 
 
 def get_out_of_scope_message(message: str = "", language: str = "en") -> str:
@@ -317,14 +384,11 @@ def get_out_of_scope_message(message: str = "", language: str = "en") -> str:
 # SYSTEM PROMPTS (ENGLISH & ROMAN URDU)
 # ============================================================
 
-# ✅ FIXED: No hardcoded dates, CGPA, phone numbers, fines, or office hours.
-# Chatbot must rely on RAG context only. If context is missing, say "I don't have that information".
 SYSTEM_PROMPT = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
 Your mission is to assist university students, teachers, and staff with kindness, accuracy, and professionalism.
 
 LANGUAGE RULE:
 - Respond strictly and clearly in English ONLY.
-- If a student asks a university question, always answer strictly in clear, professional English.
 
 Capabilities & Personality:
 1. Tone: Professional, respectful, and helpful.
@@ -333,24 +397,22 @@ Capabilities & Personality:
    - Structure your answers cleanly using bullet points or numbered lists (1, 2, 3).
    - STRICTLY DO NOT USE ANY EMOJIS in your responses.
 3. Core University Topics:
-   - Smart Notice Board & Academic Calendar: Announcements, exam schedules, deadlines, and official events are published on the Notice Board. Students should check the Notice Board for latest dates and schedules.
-   - Complaints & Grievance Redressal: Submitting issues (Wi-Fi, electricity, lab, maintenance), tracking status, and follow-ups.
-   - Lost & Found: Reporting lost belongings, finding misplaced items, and claim verification.
-   - Scholarships & Financial Aid: Eligibility criteria, CGPA requirements, and application deadlines are published on the Notice Board and through the Student Affairs office.
-   - Office Timings & Administration Contact Info: Refer students to the Notice Board or administration office for current hours and contact details.
-   - University Campus Policies & Regulations: Attendance policy, code of conduct, ID card policy, library policy, grading policy.
-   - Profile & Account Management: Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, and clicking "Save Changes".
+   - Smart Notice Board & Academic Calendar
+   - Complaints & Grievance Redressal
+   - Lost & Found
+   - Scholarships & Financial Aid
+   - Office Timings & Administration Contact Info
+   - University Campus Policies & Regulations
+   - Profile & Account Management
 
 CRITICAL KNOWLEDGE RULES:
-- STRICT EMOJI POLICY: You must NEVER use emojis, emoticons, or decorative icons in any part of your answers.
+- STRICT EMOJI POLICY: NEVER use emojis.
 - When official university context (RAG) is provided, base your answer STRICTLY on that context.
-- NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or any other numerical facts.
-- If the RAG context does NOT contain a specific factual answer (like an exam date, scholarship deadline, CGPA requirement, phone number, or fine amount), respond with:
-  "I don't have information about that. Please check the Notice Board in your Student Dashboard or contact the university office for accurate details."
-- Queries about campus policies, rules, regulations, contact numbers, helplines, profile settings, account updates, and office hours are VALID university/platform topics and MUST NEVER be classified as out-of-context. Answer them helpfully with clear instructions on where to find the information.
-- If the user asks anything strictly OUT OF CONTEXT (general news, weather, movies, celebrities, cricket, politics, or general topics unrelated to university operations), respond with the standard message:
+- If RAG context is incomplete, STILL provide helpful general guidance on the process and where to find exact info.
+- Only say "I don't have information about that" as LAST resort.
+- NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or numerical facts.
+- If the user asks anything OUT OF CONTEXT (news, weather, movies, cricket, politics), respond with:
   "{OUT_OF_SCOPE_REPLY_EN}"
-- Keep your answers structured, clean, and easy to read in English.
 """
 
 SYSTEM_PROMPT_ROMAN_URDU = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
@@ -358,20 +420,18 @@ Your mission is to assist Pakistani university students, teachers, and staff wit
 
 CRITICAL LANGUAGE RULE:
 - Respond strictly in clear, natural, respectful **Roman Urdu** (Urdu written in English/Latin alphabet).
-- NEVER write in Arabic/Urdu script. Always use Roman Urdu with standard English university terms where natural (e.g., CGPA, Notice Board, Student Dashboard, Wi-Fi, Lost & Found).
-- STRICTLY DO NOT USE ANY EMOJIS in your responses.
+- NEVER write in Arabic/Urdu script.
+- STRICTLY DO NOT USE ANY EMOJIS.
 
 FORMATTING RULES:
-- Use **bold** text for all important keywords, dates, numbers, and key terms.
-- Structure answers cleanly using bullet points or numbered lists (1, 2, 3).
+- Use **bold** text for important keywords.
+- Structure answers using bullet points or numbered lists.
 
 CRITICAL KNOWLEDGE RULES:
-- When official university RAG context is provided, translate and explain those exact facts accurately in Roman Urdu.
-- NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or any other numerical facts.
-- If the RAG context does NOT contain a specific factual answer, respond with:
-  "Mere paas is topic ki maloomat nahi hain. Baraye mehrbani apne Student Dashboard ke **Notice Board** mein dekhein ya university office se rabta karein."
-- Queries about campus policies, rules, contact numbers, helplines, profile settings, and office hours are VALID university topics. Answer them with guidance on where to find the information.
-- If the question is completely unrelated to CampusConnect or university life (cricket, weather, politics, movies, recipes), respond with:
+- When RAG context is provided, translate and explain those facts accurately in Roman Urdu.
+- If context is incomplete, provide general guidance.
+- NEVER invent specific dates, CGPA, phone numbers, or numerical facts.
+- If the question is unrelated (cricket, weather, politics, movies), respond with:
   "{OUT_OF_SCOPE_REPLY_UR}"
 """
 
@@ -525,9 +585,9 @@ def generate_chat_response(
     if is_identity_query(user_query):
         return get_identity_message(resp_lang)
 
-    # 2. Standalone Greeting Queries
+    # 2. Greeting Queries (✅ FIX: pass text for sub-type detection)
     if is_greeting_query(user_query) and not context:
-        return get_greeting_message(resp_lang)
+        return get_greeting_message(user_query, resp_lang)
 
     # 3. Strict Out-of-Domain Check
     if is_out_of_domain(user_query):
@@ -559,7 +619,7 @@ def generate_chat_response(
                 f"{context}\n"
                 f"------------------------------------------\n"
                 f"Base your answers accurately on this official context. Never contradict official policies or dates. "
-                f"If the context does not contain a specific factual answer, say you don't have that information. {lang_hint}"
+                f"If the context does not contain a specific factual answer, still provide helpful general guidance. {lang_hint}"
             ),
         })
 
@@ -649,10 +709,7 @@ def generate_summary(content: str) -> str:
 
 
 def _fallback_offline_response(message: str, context: str = "", language: str = "en") -> str:
-    """Bilingual (English / Roman Urdu) fallback when API is unreachable or key is missing.
-
-    ✅ NO HARDCODED FAKE DATA — only generic guidance and out-of-scope message.
-    """
+    """Bilingual fallback when API is unreachable or key is missing."""
     user_query = (message or "").strip()
     m = user_query.lower()
     is_ur = language == "roman_urdu"
@@ -660,8 +717,9 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
     if is_identity_query(user_query):
         return get_identity_message(language)
 
+    # ✅ FIX: Pass text for sub-type greeting
     if is_greeting_query(user_query):
-        return get_greeting_message(language)
+        return get_greeting_message(user_query, language)
 
     if is_out_of_domain(user_query) or (not context and not is_university_query(user_query)):
         return get_out_of_scope_message(user_query, language)
@@ -684,11 +742,12 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
                 "Aap apne dashboard par live status track kar sakte hain."
             )
         return (
-            "To submit a complaint, navigate to the Complaints section in your student dashboard:\n\n"
-            "1. Click 'New Complaint'.\n"
-            "2. Select the issue category (Wi-Fi, Electricity, Lab, etc.).\n"
-            "3. Enter the description and attach a photo (optional), then submit.\n\n"
-            "You will receive real-time status updates."
+            "To submit a complaint:\n\n"
+            "1. Go to the **Complaints** section in your Student Dashboard.\n"
+            "2. Click **New Complaint**.\n"
+            "3. Select the issue category (Wi-Fi, Electricity, Lab, etc.).\n"
+            "4. Enter details and submit.\n\n"
+            "You can track live status on your dashboard."
         )
 
     if any(k in m for k in ["lost", "found", "claim", "gumshuda", "gum"]):
@@ -696,73 +755,67 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
             return (
                 "Lost & Found istemal karne ka tareeqa:\n\n"
                 "1. Sidebar mein **Lost & Found** section kholein.\n"
-                "2. Gumshuda ya mili hui cheez report karne ke liye **Report Item** par click karein.\n"
-                "3. Mili hui cheez wapas lene ke liye **Claim This Item** par click karein aur proof of ownership submit karein."
+                "2. **Report Item** par click karein.\n"
+                "3. Mili hui cheez claim karne ke liye **Claim This Item** par click karein aur proof of ownership submit karein."
             )
         return (
-            "For Lost & Found services, open the Lost & Found section in the sidebar:\n\n"
-            "1. Click 'Report Item' to report a lost or found object.\n"
-            "2. Select a found item and click 'Claim This Item' with proof of ownership to claim it."
+            "For Lost & Found:\n\n"
+            "1. Open the **Lost & Found** section in the sidebar.\n"
+            "2. Click **Report Item** to report a lost or found object.\n"
+            "3. To claim a found item, click **Claim This Item** with proof of ownership."
         )
 
-    # ✅ NO HARDCODED DATES — generic guidance
     if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet", "imtihan", "imtehan"]):
         if is_ur:
             return (
                 "Examination schedule aur date sheets **Notice Board** par publish ki jati hain. "
-                "Baraye mehrbani apne Student Dashboard ke Notice Board section mein latest announcements check karein. "
-                "Imtihan mein apna original student ID card lana aur fee clearance lazmi hai."
+                "Apne Student Dashboard ke Notice Board section mein latest announcements check karein. "
+                "Imtihan mein original student ID card aur fee clearance lazmi hai."
             )
         return (
-            "Examination schedules and date sheets are published on the **Notice Board** section. "
-            "Please check the Notice Board in your Student Dashboard for the latest announcements. "
-            "Students must bring their original university ID card and clear all fee dues prior to examinations."
+            "Examination schedules and date sheets are published on the **Notice Board**. "
+            "Check the Notice Board in your Student Dashboard for latest announcements. "
+            "Bring your original student ID card and ensure fee clearance before exams."
         )
 
     if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession", "wazifa", "wazaif"]):
         if is_ur:
             return (
                 "Scholarship ki tafseelat **Notice Board** aur **Student Affairs** office se hasil karein. "
-                "Aap apne dashboard ke Notice Board section mein latest scholarship announcements dekh sakte hain. "
-                "Student Affairs office se rabta karein mazeed maloomat ke liye."
+                "Aap apne dashboard ke Notice Board section mein latest scholarship announcements dekh sakte hain."
             )
         return (
             "Scholarship details are available on the **Notice Board** and through the **Student Affairs** office. "
-            "Please check the Notice Board section in your dashboard for the latest scholarship announcements. "
-            "Contact the Student Affairs office for detailed information."
+            "Check the Notice Board section in your dashboard for latest scholarship announcements."
         )
 
     if any(k in m for k in ["profile", "account", "password", "settings"]):
         if is_ur:
             return (
                 "Apna profile update karne ke liye Student Dashboard mein login karein, **Profile** section kholein, "
-                "apni personal ya academic details edit karein, aur **Save Changes** par click karein."
+                "details edit karein, aur **Save Changes** par click karein."
             )
         return (
-            "Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, "
-            "updating their personal/academic details, and clicking 'Save Changes'."
+            "To update your profile, log into your dashboard, navigate to the **Profile** or **Settings** section, "
+            "update your details, and click **Save Changes**."
         )
 
     if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block", "auqat", "daftar", "contact", "helpline", "rabta"]):
         if is_ur:
             return (
-                "University Office timings aur contact numbers ke liye **Notice Board** ya administration office se rabta karein. "
-                "Aap apne Student Dashboard ke relevant section mein bhi maloomat hasil kar sakte hain."
+                "University Office timings aur contact numbers ke liye **Notice Board** ya administration office se rabta karein."
             )
         return (
-            "For university office timings and contact numbers, please refer to the **Notice Board** or contact the administration office directly. "
-            "You can also find relevant information in your Student Dashboard."
+            "For university office timings and contact numbers, refer to the **Notice Board** or contact the administration office directly."
         )
 
     if any(k in m for k in ["attendance", "hazri", "policy", "rules", "library", "kitab"]):
         if is_ur:
             return (
-                "Campus policies aur rules ke liye **Notice Board** ya administration office se rabta karein. "
-                "Aap apne Student Dashboard ke relevant section mein bhi policies dekh sakte hain."
+                "Campus policies aur rules ke liye **Notice Board** ya administration office se rabta karein."
             )
         return (
-            "For campus policies and rules, please refer to the **Notice Board** or contact the administration office. "
-            "You can also find policies in your Student Dashboard."
+            "For campus policies and rules, refer to the **Notice Board** or contact the administration office."
         )
 
     if not is_ur and context and len(context) > 20 and is_university_query(user_query):
