@@ -4,7 +4,6 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-<<<<<<< Updated upstream
   X,
   Send,
   User as UserIcon,
@@ -32,11 +31,6 @@ import {
   Square,
   RefreshCw,
   ArrowUpRight,
-=======
-  Send, User as UserIcon, Minimize2,
-  RotateCcw, Sparkles, Bell, FileText, Search, GraduationCap,
-  AlertCircle, CheckCircle2, X, MessageSquare
->>>>>>> Stashed changes
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -48,7 +42,6 @@ import {
 } from "./mockReplies";
 
 /* ============================================================
-<<<<<<< Updated upstream
    WEB SPEECH API TYPES
    ============================================================ */
 
@@ -104,8 +97,6 @@ declare global {
 }
 
 /* ============================================================
-=======
->>>>>>> Stashed changes
    CUSTOM 3D ROBOT MASCOT
    ============================================================ */
 const BotMascot = ({ size = 160 }: { size?: number }) => {
@@ -144,15 +135,10 @@ const BotMascot = ({ size = 160 }: { size?: number }) => {
       </defs>
 
       <circle cx="100" cy="110" r="75" fill="#eaf6ee" opacity="0.6" />
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
       <line x1="40" y1="80" x2="25" y2="60" stroke="url(#metalGrad)" strokeWidth="4" strokeLinecap="round" />
       <circle cx="25" cy="60" r="5" fill="#E67E22" filter="url(#glow)" />
       <line x1="160" y1="80" x2="175" y2="60" stroke="url(#metalGrad)" strokeWidth="4" strokeLinecap="round" />
       <circle cx="175" cy="60" r="5" fill="#E67E22" filter="url(#glow)" />
-<<<<<<< Updated upstream
       <line x1="100" y1="50" x2="100" y2="35" stroke="url(#metalGrad)" strokeWidth="5" strokeLinecap="round" />
       <motion.circle cx="100" cy="28" r="7" fill="#E67E22" filter="url(#glow)" animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 2, repeat: Infinity }} />
       <rect x="35" y="85" width="20" height="40" rx="8" fill="url(#metalGrad)" />
@@ -165,36 +151,6 @@ const BotMascot = ({ size = 160 }: { size?: number }) => {
         <rect x="108" y="90" width="12" height="20" rx="6" fill="#4ade80" filter="url(#glow)" />
       </motion.g>
       <rect x="90" y="115" width="20" height="4" rx="2" fill="#4ade80" opacity="0.8" />
-=======
-
-      <line x1="100" y1="50" x2="100" y2="35" stroke="url(#metalGrad)" strokeWidth="5" strokeLinecap="round" />
-      <motion.circle 
-        cx="100" cy="28" r="7" 
-        fill="#E67E22" 
-        filter="url(#glow)"
-        animate={{ opacity: [0.6, 1, 0.6] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      />
-
-      <rect x="35" y="85" width="20" height="40" rx="8" fill="url(#metalGrad)" />
-      <rect x="145" y="85" width="20" height="40" rx="8" fill="url(#metalGrad)" />
-
-      <rect x="50" y="55" width="100" height="90" rx="30" fill="url(#bodyGrad)" />
-      <path d="M65 60 Q100 55 135 60" stroke="#6ee7b7" strokeWidth="3" strokeLinecap="round" opacity="0.4" />
-
-      <rect x="65" y="75" width="70" height="50" rx="15" fill="url(#visorGrad)" stroke="#111827" strokeWidth="2" />
-      
-      <motion.g
-        animate={{ opacity: [1, 0.4, 1] }}
-        transition={{ duration: 4, repeat: Infinity, times: [0, 0.05, 0.1] }}
-      >
-        <rect x="80" y="90" width="12" height="20" rx="6" fill="#4ade80" filter="url(#glow)" />
-        <rect x="108" y="90" width="12" height="20" rx="6" fill="#4ade80" filter="url(#glow)" />
-      </motion.g>
-
-      <rect x="90" y="115" width="20" height="4" rx="2" fill="#4ade80" opacity="0.8" />
-
->>>>>>> Stashed changes
       <path d="M50 60L100 35L150 60L100 85L50 60Z" fill="url(#capGrad)" />
       <path d="M100 85V100" stroke="#b45309" strokeWidth="4" strokeLinecap="round" />
       <circle cx="100" cy="103" r="5" fill="#f59e0b" filter="url(#glow)" />
@@ -286,7 +242,6 @@ const SUGGESTION_CARDS = [
   { icon: GraduationCap, title: "Scholarships", subtitle: "Criteria & deadlines", prompt: "Tell me about scholarship criteria and deadlines" },
 ];
 
-<<<<<<< Updated upstream
 const HELP_TOPICS = [
   { title: "Midterm & Final Examination Schedules", desc: "Midterms commence Oct 20; Finals begin Jan 10. Student ID card mandatory.", prompt: "What is the examination schedule and rules?" },
   { title: "Merit & Need-Based Scholarships", desc: "Merit requires 3.50 CGPA. Need-based requires 2.50 CGPA. Deadline: Oct 15.", prompt: "Tell me about scholarship eligibility and application deadlines" },
@@ -383,8 +338,6 @@ function resolvePortalAction(
   }
 }
 
-=======
->>>>>>> Stashed changes
 function renderInline(text: string): React.ReactNode {
   if (!text) return "";
   const parts = text.split(/(\*\*.*?\*\*)/g);
@@ -485,13 +438,10 @@ function isRomanUrduOrNonEnglish(text: string): boolean {
   return false;
 }
 
-<<<<<<< Updated upstream
 /* ============================================================
    MAIN COMPONENT
    ============================================================ */
 
-=======
->>>>>>> Stashed changes
 export default function ChatBot() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -502,7 +452,6 @@ export default function ChatBot() {
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const [welcomeQuoteIdx, setWelcomeQuoteIdx] = useState(0);
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
-<<<<<<< Updated upstream
 
   // Real user session + real-time greeting
   const [greetingHour, setGreetingHour] = useState<number>(9);
@@ -558,8 +507,6 @@ export default function ChatBot() {
     setToast({ message, type });
     toastTimerRef.current = setTimeout(() => setToast(null), 2500);
   }, []);
-=======
->>>>>>> Stashed changes
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasCheckedRef = useRef(false);
@@ -579,17 +526,12 @@ export default function ChatBot() {
     try {
       const res = await fetch("/api/chat/status", { method: "GET", cache: "no-store" });
       if (res.ok) {
-<<<<<<< Updated upstream
         const data = (await res.json()) as BackendStatusResponse;
         setBackendOnline(
           data.backendOnline === true ||
           data.groq_connected === true ||
           data.status === "online"
         );
-=======
-        const data = await res.json();
-        setBackendOnline(data.backendOnline === true || data.groq_connected === true);
->>>>>>> Stashed changes
       } else {
         setBackendOnline(false);
       }
@@ -599,7 +541,6 @@ export default function ChatBot() {
   }, []);
 
   useEffect(() => {
-<<<<<<< Updated upstream
     // eslint-disable-next-line react-hooks/set-state-in-effect
     syncUserAndGreeting();
     try {
@@ -647,12 +588,6 @@ export default function ChatBot() {
       activeAbortRef.current.abort();
       activeAbortRef.current = null;
       didStop = true;
-=======
-    if (open && !hasCheckedRef.current) {
-      hasCheckedRef.current = true;
-      checkBackendOnce();
-      setWelcomeQuoteIdx(Math.floor(Math.random() * WELCOME_QUOTES.length));
->>>>>>> Stashed changes
     }
 
     if (streamTimerRef.current) {
@@ -1154,10 +1089,6 @@ export default function ChatBot() {
       if (generationIdRef.current !== currentGenId) return;
 
       if (!backendSuccess) {
-<<<<<<< Updated upstream
-=======
-        // Note: Yahan se setBackendOnline(false) hata diya hai taake fail hone par Orange na ho
->>>>>>> Stashed changes
         try {
           const nextRes = await fetch("/api/chat", {
             method: "POST",
@@ -1202,7 +1133,6 @@ export default function ChatBot() {
 
       const cleanSources = sources.filter((s: string) => {
         const lower = (s || "").toLowerCase();
-<<<<<<< Updated upstream
         return (
           !lower.includes("gemini") &&
           !lower.includes("google") &&
@@ -1211,9 +1141,6 @@ export default function ChatBot() {
           !lower.includes("backend rag") &&
           !lower.includes("flash")
         );
-=======
-        return !lower.includes("gemini") && !lower.includes("google") && !lower.includes("backend rag") && !lower.includes("flash");
->>>>>>> Stashed changes
       });
 
       const botMsg: Message = {
@@ -1347,11 +1274,7 @@ export default function ChatBot() {
 
   return (
     <>
-<<<<<<< Updated upstream
       {/* FLOATING BUTTON */}
-=======
-      {/* FLOATING BUTTON (ROBOT MASCOT) */}
->>>>>>> Stashed changes
       <AnimatePresence>
         {!open && (
           <motion.button
@@ -1389,7 +1312,6 @@ export default function ChatBot() {
             }}
             className="w-[94vw] sm:w-[415px] rounded-3xl bg-white shadow-2xl border border-[#e2ebe6] flex flex-col overflow-hidden pointer-events-auto"
           >
-<<<<<<< Updated upstream
             {/* TOAST */}
             <AnimatePresence>
               {toast && (
@@ -1617,14 +1539,6 @@ export default function ChatBot() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="relative shrink-0">
                   <div className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25 overflow-hidden p-1">
-=======
-            <div className="bg-gradient-to-r from-[#227736] to-[#1c6430] text-white p-3.5
-              flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="relative">
-                  <div className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md
-                    flex items-center justify-center border border-white/25 overflow-hidden p-1">
->>>>>>> Stashed changes
                     <UniLogo size={28} />
                   </div>
                   <span
@@ -1634,28 +1548,16 @@ export default function ChatBot() {
                     )}
                   />
                 </div>
-<<<<<<< Updated upstream
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-bold text-sm tracking-tight text-white whitespace-nowrap">CampusConnect AI</p>
                     {backendOnline ? (
                       <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 border border-emerald-400/35 tracking-wider flex items-center gap-1 shrink-0">
-=======
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-sm tracking-tight text-white">CampusConnect AI</p>
-                    {backendOnline ? (
-                      <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 border border-emerald-400/35 tracking-wider flex items-center gap-1">
->>>>>>> Stashed changes
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
                         Live
                       </span>
                     ) : (
-<<<<<<< Updated upstream
                       <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/15 border border-white/20 tracking-wider shrink-0">
-=======
-                      <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/15 border border-white/20 tracking-wider">
->>>>>>> Stashed changes
                         Ready
                       </span>
                     )}
@@ -1663,16 +1565,10 @@ export default function ChatBot() {
                   <p className="text-[10px] text-white/80 truncate">English AI Campus Assistant</p>
                 </div>
               </div>
-<<<<<<< Updated upstream
 
               <div className="flex items-center gap-0.5 shrink-0">
                 <button type="button" onClick={() => setShowHistory(true)} className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer" aria-label="Chat History" title="Chat History">
                   <History size={15} />
-=======
-              <div className="flex items-center gap-0.5">
-                <button onClick={clearChat} className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors" title="Clear chat" aria-label="Clear chat">
-                  <RotateCcw size={14} />
->>>>>>> Stashed changes
                 </button>
                 {messages.length > 0 && (
                   <button type="button" onClick={clearChat} className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer" aria-label="New chat" title="New chat">
@@ -1692,7 +1588,6 @@ export default function ChatBot() {
               <>
                 <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#f8faf9] relative">
                   {messages.length === 0 ? (
-<<<<<<< Updated upstream
                     <div className="flex flex-col h-full justify-center items-center text-center space-y-5 py-4">
                       <div className="relative w-32 h-32 flex items-center justify-center mx-auto">
                         <BotMascot size={132} />
@@ -1701,15 +1596,6 @@ export default function ChatBot() {
                         <h3 className="text-xl sm:text-2xl font-extrabold text-[#0f1d17] tracking-tight leading-tight">
                           {getTimeBasedGreeting(greetingHour)},{" "}
                           <span className="text-[#227736]">{userFirstName}!</span>
-=======
-                    <div className="flex flex-col h-full justify-center items-center text-center space-y-6 py-4">
-                      <div className="relative w-36 h-36 flex items-center justify-center mx-auto">
-                         <BotMascot size={140} />
-                      </div>
-                      <div>
-                        <h3 className="text-2xl font-extrabold text-[#0f1d17] tracking-tight">
-                          Hello, <span className="text-[#227736]">Scholar!</span> 👋
->>>>>>> Stashed changes
                         </h3>
                         {userSubtitle && (
                           <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-semibold text-[#1c6430]">
@@ -1721,11 +1607,7 @@ export default function ChatBot() {
                           {WELCOME_QUOTES[welcomeQuoteIdx % WELCOME_QUOTES.length]}
                         </p>
                       </div>
-<<<<<<< Updated upstream
                       <div className="w-full grid grid-cols-4 gap-1.5 px-1 mt-1">
-=======
-                      <div className="w-full grid grid-cols-4 gap-1.5 px-1 mt-2">
->>>>>>> Stashed changes
                         {SUGGESTION_CARDS.map((card) => {
                           const Icon = card.icon;
                           return (
@@ -1744,7 +1626,6 @@ export default function ChatBot() {
                       </div>
                     </div>
                   ) : (
-<<<<<<< Updated upstream
                     messages.map((msg, idx) => {
                       const isLastMessage = idx === messages.length - 1;
                       const isThisStreaming = streamingMsgId === msg.id;
@@ -1766,51 +1647,11 @@ export default function ChatBot() {
                             transition={{ duration: 0.25, delay: isLastMessage ? 0.04 : 0 }}
                             className={cn("flex items-end gap-2 group", msg.role === "user" ? "justify-end" : "justify-start")}
                           >
-=======
-                    messages.map((msg, idx) => (
-                      <motion.div
-                        key={msg.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: idx === messages.length - 1 ? 0.05 : 0 }}
-                        className={cn("flex items-end gap-2", msg.role === "user" ? "justify-end" : "justify-start")}
-                      >
-                        {msg.role === "bot" && (
-                          <div className="w-7 h-7 rounded-full bg-white border border-[#e2ebe6] shadow-sm flex items-center justify-center shrink-0 overflow-hidden p-0.5">
-                             <UniLogo size={24} />
-                          </div>
-                        )}
-                        <div
-                          className={cn(
-                            "max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed",
-                            msg.role === "user"
-                              ? "bg-[#227736] text-white rounded-br-md shadow-sm whitespace-pre-line"
-                              : msg.mode === "error"
-                                ? "bg-red-50 text-red-900 border border-red-200 rounded-bl-md"
-                                : "bg-white text-[#0f1d17] border border-[#e2ebe6] rounded-bl-md shadow-xs"
-                          )}
-                        >
-                          {msg.role === "user" ? msg.content : <FormattedMessage content={msg.content} />}
-                          {msg.sources && msg.sources.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-[#e2ebe6] flex flex-wrap items-center gap-1">
-                              <span className="text-[10px] font-semibold text-[#227736] flex items-center gap-1">
-                                <FileText size={10} /> Official Sources:
-                              </span>
-                              {msg.sources.map((src, i) => (
-                                <span key={i} className="text-[10px] bg-[#f8faf9] text-[#0f1d17] font-medium px-2 py-0.5 rounded-md border border-[#e2ebe6]">
-                                  {src}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          <div className={cn("text-[9px] mt-1.5 flex items-center gap-2", msg.role === "user" ? "justify-end opacity-70" : "justify-between")}>
->>>>>>> Stashed changes
                             {msg.role === "bot" && (
                               <div className="w-7 h-7 rounded-full bg-white border border-[#e2ebe6] shadow-sm flex items-center justify-center shrink-0 overflow-hidden p-0.5">
                                 <UniLogo size={24} />
                               </div>
                             )}
-<<<<<<< Updated upstream
 
                             {msg.role === "user" && !isEditingThisUserMsg && !isGenerating && (
                               <button
@@ -2003,18 +1844,6 @@ export default function ChatBot() {
                         </div>
                       );
                     })
-=======
-                            <span className="opacity-60">{msg.time}</span>
-                          </div>
-                        </div>
-                        {msg.role === "user" && (
-                          <div className="w-7 h-7 rounded-full bg-[#eaf6ee] text-[#227736] flex items-center justify-center shrink-0 border border-[#c8e6d1]">
-                            <UserIcon size={13} />
-                          </div>
-                        )}
-                      </motion.div>
-                    ))
->>>>>>> Stashed changes
                   )}
 
                   {typing && (
@@ -2034,7 +1863,6 @@ export default function ChatBot() {
                   <div ref={messagesEndRef} />
                 </div>
 
-<<<<<<< Updated upstream
                 {/* INPUT AREA FIXED */}
                 <div className="border-t border-[#e2ebe6] p-2.5 sm:p-3 bg-white shrink-0 relative">
                   <AnimatePresence>
@@ -2089,10 +1917,6 @@ export default function ChatBot() {
                   </AnimatePresence>
 
                   <div className="flex items-end gap-2 w-full">
-=======
-                <div className="border-t border-[#e2ebe6] p-3 bg-white shrink-0">
-                  <div className="flex items-end gap-2">
->>>>>>> Stashed changes
                     <textarea
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
@@ -2102,7 +1926,6 @@ export default function ChatBot() {
                       className="flex-1 min-w-0 resize-none rounded-2xl border border-[#e2ebe6] bg-[#f8faf9] px-3.5 py-2.5 text-xs sm:text-sm outline-none text-[#0f1d17] focus:border-[#227736] focus:bg-white focus:ring-2 focus:ring-[#227736]/15 transition-all placeholder:text-[#5a6e63] max-h-24 mb-0.5"
                       style={{ minHeight: 40 }}
                     />
-<<<<<<< Updated upstream
                     <div className="flex items-center gap-1.5 shrink-0 pb-0.5">
                       <button type="button" onClick={startVoiceTalk} className={cn("w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 active:scale-95 shadow-xs cursor-pointer", isVoiceTalking ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300 shadow-md shadow-red-500/30" : "bg-[#eaf6ee] text-[#227736] hover:bg-[#d8eedf] border border-[#c8e6d1]")} title={isVoiceTalking ? "Voice Talk active: Click to stop" : "Voice Talk: Tap to speak"} aria-label="Voice talk">
                         {isVoiceTalking ? <MicOff size={16} /> : <Mic size={16} />}
@@ -2133,21 +1956,6 @@ export default function ChatBot() {
                         <MoreVertical size={18} />
                       </button>
                     </div>
-=======
-                    <button
-                      onClick={() => handleSend()}
-                      disabled={!input.trim() || typing}
-                      className="w-10 h-10 rounded-xl bg-[#227736] hover:bg-[#1c6430] text-white flex items-center justify-center shadow-sm transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
-                      aria-label="Send"
-                    >
-                      <Send size={16} />
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-end mt-1 px-1">
-                    <span className="text-[9px] text-[#5a6e63] font-medium flex items-center gap-1 opacity-80">
-                      <Sparkles size={9} className="text-[#E67E22]" /> CampusConnect AI
-                    </span>
->>>>>>> Stashed changes
                   </div>
                 </div>
               </>

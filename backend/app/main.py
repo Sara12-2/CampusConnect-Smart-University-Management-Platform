@@ -21,7 +21,6 @@ from app.routers import (
     users,
 )
 
-
 # ============================================================
 # LIFESPAN — runs on startup and shutdown
 # ============================================================
@@ -41,8 +40,6 @@ async def lifespan(app: FastAPI):
         print(f"❌ Database init failed: {e}")
         print("   Check DATABASE_URL in .env and ensure the database exists.")
         raise
-
-
 
     # Ensure upload dir exists
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
@@ -79,7 +76,6 @@ app.add_middleware(
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         settings.frontend_url,
-        # Add your Vercel URL here after frontend deploy:
         # "https://campusconnect.vercel.app",
     ],
     allow_credentials=True,
@@ -87,18 +83,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-<<<<<<< Updated upstream
-=======
-Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
->>>>>>> Stashed changes
 
 # ============================================================
 # STATIC FILES
 # ============================================================
-<<<<<<< Updated upstream
 Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-=======
->>>>>>> Stashed changes
 
 app.mount(
     "/uploads",
@@ -120,6 +109,7 @@ app.include_router(notifications.router)
 app.include_router(uploads.router)
 app.include_router(admin.router)
 app.include_router(chat.router)
+# ❌ app.include_router(contact.router) <-- YEH LINE HATA DI HAI
 
 
 # ============================================================
@@ -141,21 +131,6 @@ def health_check():
         "service": "CampusConnect API",
         "version": settings.app_version,
     }
-
-
-<<<<<<< Updated upstream
-# ⚠️ NOTE: /api/chat/status is defined in app/routers/chat.py
-# Do NOT duplicate it here — FastAPI would override it and cause confusion.
-=======
-# ✅ NEW: Chatbot Status Endpoint (To fix the Orange Dot issue)
-@app.api_route("/api/chat/status", methods=["GET", "HEAD"])
-def chat_status():
-    return {
-        "status": "ok",
-        "backendOnline": True,
-        "service": "CampusConnect Chat API"
-    }
->>>>>>> Stashed changes
 
 
 # ============================================================

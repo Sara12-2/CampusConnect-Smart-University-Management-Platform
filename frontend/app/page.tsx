@@ -26,7 +26,6 @@ import {
   Home,
   User,
   ChevronDown,
-  WifiOff,
   RefreshCw,
   MapPin,
   TrendingUp,
@@ -43,7 +42,7 @@ import type { Notice } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 const API_TIMEOUT = 5000;
-const AUTO_RETRY_MS = 15000; // silent auto-retry while backend is offline
+const AUTO_RETRY_MS = 15000;
 
 /* ============================================================
    TYPES
@@ -65,10 +64,7 @@ interface HomeLostFound {
 }
 
 /* ============================================================
-   DEMO SEED DATA
-   These render only when the API returns empty OR is unreachable.
-   They are NEVER labelled "mock/demo" in the UI — they simply
-   act as graceful placeholder content until real data arrives.
+   DEMO SEED DATA (Landing Page Fallback ONLY)
    ============================================================ */
 
 const SEED_NOTICES: Notice[] = [
@@ -422,7 +418,7 @@ function PhoneMockup() {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <p className="text-[9px] text-white/70">Good morning,</p>
-                      <p className="text-sm font-bold">Sara Manzoor</p>
+                      <p className="text-sm font-bold">Student</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center relative">
@@ -430,7 +426,7 @@ function PhoneMockup() {
                         <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#E67E22] border border-[#165127]" />
                       </div>
                       <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#E67E22] to-[#d4701a] flex items-center justify-center text-[10px] font-bold">
-                        SM
+                        ST
                       </div>
                     </div>
                   </div>
@@ -650,8 +646,6 @@ function FaqItem({ faq, index }: { faq: { q: string; a: string }; index: number 
 
 /* ============================================================
    LIVE SYNC STATUS CHIP
-   Neutral, non-alarming, auto-hides when backend is reachable.
-   Never says "mock" or "demo".
    ============================================================ */
 
 function SyncStatusChip({ isSyncing, onRetry }: { isSyncing: boolean; onRetry: () => void }) {
@@ -720,37 +714,61 @@ export default function HomePage() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [complaints, setComplaints] = useState<HomeComplaint[]>([]);
   const [lostFound, setLostFound] = useState<HomeLostFound[]>([]);
+  
+  const [isUsingSeedData, setIsUsingSeedData] = useState(false);
 
   const [loading, setLoading] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false); // backend unreachable → auto-retry
+  const [isSyncing, setIsSyncing] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   const shouldReduceMotion = useReducedMotion();
 
-  /* -------- fetch one endpoint, fall back to seed if it fails/empty -------- */
-  const loadEndpoint = useCallback(
-    async <T,>(
-      url: string,
-      headers: Record<string, string>,
-      signal: AbortSignal,
-      seed: T[],
-    ): Promise<{ data: T[]; ok: boolean }> => {
-      try {
-        const res = await fetch(url, { signal, headers });
-        if (!res.ok) return { data: seed, ok: false };
-        const json: unknown = await res.json();
-        if (Array.isArray(json) && json.length > 0) {
-          return { data: json as T[], ok: true };
-        }
-        return { data: seed, ok: false };
-      } catch {
-        return { data: seed, ok: false };
-      }
-    },
-    [],
-  );
+  // ✅ Individual fetch logic for Notices
+  const loadNotices = async (signal: AbortSignal) => {
+    try {
+      const res = await fetch(`${API_URL}/api/notices`, { signal, headers: { Accept: "application/json" } });
+      if (!res.ok) return { data: SEED_NOTICES, ok: false };
+      const json = await res.json();
+      if (Array.isArray(json) && json.length > 0) return { data: json as Notice[], ok: true };
+      return { data: SEED_NOTICES, ok: false };
+    } catch {
+      return { data: SEED_NOTICES, ok: false };
+    }
+  };
 
-  /* ------------------------------- fetch all ------------------------------- */
+  // ✅ Individual fetch logic for Complaints
+  const loadComplaints = async (signal: AbortSignal) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    // Agar user login nahi hai, toh landing page ke liye seed data dikhao
+    if (!token) return { data: SEED_COMPLAINTS, ok: false };
+    
+    try {
+      const res = await fetch(`${API_URL}/api/complaints`, { 
+        signal, 
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` } 
+      });
+      if (!res.ok) return { data: SEED_COMPLAINTS, ok: false };
+      const json = await res.json();
+      if (Array.isArray(json) && json.length > 0) return { data: json as HomeComplaint[], ok: true };
+      return { data: SEED_COMPLAINTS, ok: false };
+    } catch {
+      return { data: SEED_COMPLAINTS, ok: false };
+    }
+  };
+
+  // ✅ Individual fetch logic for Lost & Found
+  const loadLostFound = async (signal: AbortSignal) => {
+    try {
+      const res = await fetch(`${API_URL}/api/lost-found`, { signal, headers: { Accept: "application/json" } });
+      if (!res.ok) return { data: SEED_LOST_FOUND, ok: false };
+      const json = await res.json();
+      if (Array.isArray(json) && json.length > 0) return { data: json as HomeLostFound[], ok: true };
+      return { data: SEED_LOST_FOUND, ok: false };
+    } catch {
+      return { data: SEED_LOST_FOUND, ok: false };
+    }
+  };
+
   useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
@@ -758,17 +776,12 @@ export default function HomePage() {
     const run = async () => {
       setLoading(true);
 
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const authHeaders: Record<string, string> = { Accept: "application/json" };
-      if (token) authHeaders.Authorization = `Bearer ${token}`;
-      const pubHeaders: Record<string, string> = { Accept: "application/json" };
-
       const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
 
       const [n, c, lf] = await Promise.all([
-        loadEndpoint<Notice>(`${API_URL}/api/notices`, pubHeaders, controller.signal, SEED_NOTICES),
-        loadEndpoint<HomeComplaint>(`${API_URL}/api/complaints`, authHeaders, controller.signal, SEED_COMPLAINTS),
-        loadEndpoint<HomeLostFound>(`${API_URL}/api/lost-found`, pubHeaders, controller.signal, SEED_LOST_FOUND),
+        loadNotices(controller.signal),
+        loadComplaints(controller.signal),
+        loadLostFound(controller.signal),
       ]);
 
       clearTimeout(timeoutId);
@@ -778,9 +791,11 @@ export default function HomePage() {
       setComplaints(c.data);
       setLostFound(lf.data);
 
-      // If ANY endpoint failed → backend is (partially) unavailable → start auto-retry
-      const anyFailed = !n.ok || !c.ok || !lf.ok;
+      // Agar Notice ya Lost & Found API fail hoti hai (yani backend down hai)
+      // Toh demo mode on karein
+      const anyFailed = !n.ok || !lf.ok;
       setIsSyncing(anyFailed);
+      setIsUsingSeedData(anyFailed);
       setLoading(false);
     };
 
@@ -790,9 +805,8 @@ export default function HomePage() {
       isMounted = false;
       controller.abort();
     };
-  }, [retryKey, loadEndpoint]);
+  }, [retryKey]);
 
-  /* --------------- auto-retry silently while backend is down --------------- */
   useEffect(() => {
     if (!isSyncing) return;
     const id = setInterval(() => setRetryKey((k) => k + 1), AUTO_RETRY_MS);
@@ -805,6 +819,7 @@ export default function HomePage() {
     <>
       <Navbar />
       <main className="min-h-screen bg-[#f8faf9] text-[#0f1d17] overflow-x-clip">
+        
         {/* HERO */}
         <section className="relative bg-gradient-to-b from-[#165127] to-[#1c6430] text-white overflow-hidden pt-24 md:pt-28 pb-16">
           <div
@@ -1065,7 +1080,7 @@ export default function HomePage() {
               })}
             </div>
 
-            {/* Live-sync chip — appears ONLY while backend is unreachable, auto-hides */}
+            {/* Live-sync chip */}
             <div className="max-w-2xl mx-auto">
               <SyncStatusChip isSyncing={isSyncing} onRetry={handleRetry} />
             </div>
@@ -1088,8 +1103,15 @@ export default function HomePage() {
                   <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
                 </div>
                 <div className="flex-1 mx-3">
-                  <div className="bg-white rounded-lg px-4 py-1.5 text-xs text-[#5a6e63] max-w-sm mx-auto text-center border border-[#e2ebe6] font-medium shadow-sm">
+                  <div className="bg-white rounded-lg px-4 py-1.5 text-xs text-[#5a6e63] max-w-sm mx-auto text-center border border-[#e2ebe6] font-medium shadow-sm flex items-center justify-center gap-2">
                     app.campusconnect.edu/{activeTab}
+                    
+                    {/* Demo Mode Badge - Only shows if backend is down */}
+                    {isUsingSeedData && (
+                      <span className="bg-[#E67E22]/10 text-[#E67E22] px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider">
+                        Preview Data
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

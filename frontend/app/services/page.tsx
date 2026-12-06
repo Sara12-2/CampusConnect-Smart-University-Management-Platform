@@ -8,7 +8,6 @@ import {
   Check,
   ArrowRight,
   Sparkles,
-  X,
   Brain,
   ShieldCheck,
   Zap,
@@ -22,7 +21,6 @@ import Link from "next/link";
    HELPERS
    ============================================================ */
 
-/** Safely encode a redirect target so query params inside it don't break the URL. */
 function loginRedirect(path: string) {
   return `/login?redirect=${encodeURIComponent(path)}`;
 }
@@ -111,7 +109,6 @@ export default function ServicesPage() {
             </span>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0f1d17]">
               Everything You Need <br />
-              {/* ✅ Darker gradient for AA contrast on both stops */}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#165127] to-[#227736]">
                 In One Place
               </span>
@@ -131,10 +128,8 @@ export default function ServicesPage() {
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: i * 0.15 }}
-                  /* ✅ CSS-only hover (was whileHover) to avoid Framer re-render churn */
                   className="group relative rounded-[2rem] bg-white border border-[#e2ebe6] p-7 lg:p-8 shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col"
                 >
-                  {/* Subtle Background Glow */}
                   <div
                     className={cn(
                       "absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity pointer-events-none",
@@ -143,7 +138,6 @@ export default function ServicesPage() {
                     aria-hidden="true"
                   />
 
-                  {/* 3D Icon Container */}
                   <div className="relative mb-5">
                     <div
                       className={cn(
@@ -169,7 +163,6 @@ export default function ServicesPage() {
                     />
                   </div>
 
-                  {/* Content */}
                   <h3 className="text-xl font-extrabold text-[#0f1d17] mb-2">
                     {s.title}
                   </h3>
@@ -177,7 +170,6 @@ export default function ServicesPage() {
                     {s.desc}
                   </p>
 
-                  {/* Features List */}
                   <ul className="space-y-3 mb-8">
                     {s.features.map((f, idx) => (
                       <li key={idx} className="flex items-center gap-2.5">
@@ -199,7 +191,6 @@ export default function ServicesPage() {
                     ))}
                   </ul>
 
-                  {/* CTA Link — ✅ removed redundant aria-label (visible text is the label) */}
                   <Link
                     href={s.href}
                     className={cn(
@@ -222,65 +213,73 @@ export default function ServicesPage() {
           </div>
         </section>
 
-        {/* ==================== WHY CAMPUSCONNECT ==================== */}
-        <section className="max-w-6xl mx-auto px-6 mt-24">
+        {/* ==================== WHY CAMPUSCONNECT (MATCHED PREMIUM STYLE) ==================== */}
+        <section className="max-w-6xl mx-auto px-6 mt-28">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            className="text-center max-w-2xl mx-auto mb-12"
+            className="text-center max-w-2xl mx-auto mb-16"
           >
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E67E22]/10 border border-[#E67E22]/20 text-[#E67E22] text-xs font-bold tracking-widest uppercase mb-4">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E67E22]/10 border border-[#E67E22]/20 text-[#E67E22] text-xs font-bold tracking-widest uppercase mb-4 shadow-sm">
               <Brain size={14} aria-hidden="true" /> Why CampusConnect
             </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17]">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17] tracking-tight">
               Smarter Than the Old Way
             </h2>
-            <p className="text-sm text-[#4a5e53] mt-3">
-              Built to replace fragmented WhatsApp groups and manual paperwork
-              with one intelligent platform.
-            </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
             {comparisons.map((c, i) => (
               <motion.div
                 key={i}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
-                transition={{ delay: i * 0.1 }}
-                className="p-6 rounded-2xl bg-white border border-[#e2ebe6] shadow-sm hover:shadow-md hover:border-[#227736]/30 transition-all"
+                transition={{ delay: i * 0.15, duration: 0.5 }}
+                className="group relative bg-white rounded-[2rem] p-7 lg:p-8 border border-[#e2ebe6] shadow-sm hover:shadow-2xl hover:-translate-y-1.5 hover:border-[#227736]/30 transition-all duration-300 flex flex-col overflow-hidden"
               >
+                {/* Background Glow on Hover (Same as top cards) */}
                 <div
-                  className="w-11 h-11 rounded-xl bg-[#eaf6ee] text-[#227736] flex items-center justify-center mb-4"
+                  className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-10 group-hover:opacity-30 transition-opacity pointer-events-none bg-[#227736]"
                   aria-hidden="true"
-                >
-                  <c.icon size={20} />
-                </div>
+                />
 
-                {/* ✅ Old way is decorative context for SR — announce new way only */}
-                <span className="sr-only">Instead of: </span>
-                <div
-                  className="flex items-start gap-2 mb-2"
-                  aria-hidden="true"
-                >
-                  <X size={14} className="text-red-400 shrink-0 mt-1" />
-                  <p className="text-xs text-[#4a5e53] line-through">
-                    {c.oldWay}
-                  </p>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <Check
-                    size={14}
-                    className="text-[#227736] shrink-0 mt-1"
-                    strokeWidth={3}
+                <div className="relative mb-6">
+                  {/* Icon Container (Same as top cards) */}
+                  <div className="w-[72px] h-[72px] rounded-2xl flex items-center justify-center shadow-lg transform group-hover:-rotate-6 transition-transform duration-300 relative z-10 bg-gradient-to-br from-[#227736] to-[#1c6430] shadow-[#227736]/30">
+                    <div className="absolute inset-0 rounded-2xl border border-white/20 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+                    <c.icon
+                      size={32}
+                      className="text-white relative z-10"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div
+                    className="absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full border-[3px] border-white opacity-50 z-0 bg-[#28a745]"
                     aria-hidden="true"
                   />
-                  <p className="text-sm font-bold text-[#0f1d17]">
-                    {c.newWay}
-                  </p>
+                </div>
+
+                <div className="flex flex-col flex-1 relative z-10">
+                  {/* Old Way */}
+                  <div className="flex items-start gap-3 mb-4">
+                    <div className="mt-1.5 w-2 h-2 rounded-full bg-[#c8d3cd] shrink-0" />
+                    <p className="text-[14px] text-[#5a6e63] font-medium leading-relaxed">
+                      {c.oldWay}
+                    </p>
+                  </div>
+
+                  {/* Subtle Divider */}
+                  <div className="w-full h-px bg-[#e2ebe6] mb-5" />
+
+                  {/* New Way Highlight Box */}
+                  <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#eaf6ee] border border-[#c8e6d1] mt-auto">
+                    <Check size={18} className="text-[#227736] shrink-0 mt-0.5" strokeWidth={3} />
+                    <p className="text-[14px] text-[#0f1d17] font-bold leading-relaxed">
+                      {c.newWay}
+                    </p>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -307,13 +306,6 @@ export default function ServicesPage() {
               manage your campus life.
             </p>
 
-            {/*
-              ✅ Replaced <Button href="/register"> with <Link>.
-              If Button internally prefetches /register via fetch().json()
-              and that route returns an empty body on first paint,
-              it's the exact source of "Unexpected end of JSON input".
-              A <Link> cannot trigger that path.
-            */}
             <Link
               href="/register"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-[#0f1d17] font-bold shadow-xl hover:bg-[#eaf6ee] transition-colors relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#165127]"

@@ -10,14 +10,13 @@ import { useState, useRef, useEffect } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
-import { getApiUrl } from "@/lib/api";
 
 /* ============================================================
    DATA
    ============================================================ */
 
 const contactCards = [
-  { icon: Mail, title: "Email Us", value: "info@campusconnect.edu.pk", color: "green", href: "mailto:info@campusconnect.edu.pk" },
+  { icon: Mail, title: "Email Us", value: "info@universityoflayyah.edu.pk", color: "green", href: "mailto:info@universityoflayyah.edu.pk" },
   { icon: Phone, title: "Call Us", value: "+92 300 1234567", color: "orange", href: "tel:+923001234567" },
   { icon: MapPin, title: "Visit Us", value: "University Campus, Layyah", color: "green", href: "https://maps.app.goo.gl/g8rt4DKhSVJDCXw66" },
   { icon: Clock, title: "Office Hours", value: "Mon – Fri : 9 AM – 5 PM", color: "orange", href: "#office-hours" },
@@ -69,8 +68,6 @@ export default function ContactPage() {
   const [selectedSubject, setSelectedSubject] = useState("Select a subject");
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
-  const API_URL = getApiUrl();
-
   /* Close dropdown on outside click */
   useEffect(() => {
     if (!isOpen) return;
@@ -120,7 +117,7 @@ export default function ContactPage() {
   };
 
   /* ============================================================
-     SUBMIT HANDLER — Real Backend
+     SUBMIT HANDLER — Web3Forms Integration
      ============================================================ */
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -129,10 +126,13 @@ export default function ContactPage() {
     setErrorMsg("");
 
     const formData = new FormData(e.currentTarget);
+    
+    // 👇 YAHAN APNI WEB3FORMS WALI KEY PASTE KAREIN 👇
     const payload = {
+      access_key: "188a05ab-411d-44bf-92fd-d85e240158d3", 
       name: String(formData.get("name") || "").trim(),
       email: String(formData.get("email") || "").trim(),
-      subject: selectedSubject === "Select a subject" ? "" : selectedSubject,
+      subject: selectedSubject === "Select a subject" ? "General Inquiry" : selectedSubject,
       message: String(formData.get("message") || "").trim(),
     };
 
@@ -149,23 +149,19 @@ export default function ContactPage() {
     }
 
     try {
-      /* ✅ REAL backend call — no more fake setTimeout */
-      const res = await fetch(`${API_URL}/api/contact`, {
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
-        // Try to parse error detail from backend
-        let detail = "Failed to send message. Please try again.";
-        try {
-          const errData = await res.json();
-          if (errData?.detail) detail = String(errData.detail);
-        } catch {
-          // ignore parse errors
-        }
-        throw new Error(detail);
+      const data = await res.json();
+
+      if (!data.success) {
+        throw new Error(data.message || "Failed to send message. Please try again.");
       }
 
       setStatus("success");

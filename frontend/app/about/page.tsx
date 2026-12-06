@@ -56,39 +56,36 @@ const team = [
     role: "Project Lead & Frontend",
     id: "UL-BSCSM-A-24-01",
     icon: Compass,
-    accent: true, // Orange
+    accent: true, 
     github: "https://github.com/Sara12-2",
     linkedin: "https://www.linkedin.com/in/sara-manzoor-3a8a56365",
   },
   {
-    name: "Muhammad Abubakar",
+    name: "Muhammad Abu Bakkar Nadeem",
     role: "Chatbot Development",
     id: "UL-BSCSM-A-24-46",
     icon: Database,
-    accent: false, // Green
+    accent: false, 
     github: "https://github.com/AbuBakkar285",
-    linkedin:
-      "https://www.linkedin.com/in/muhammad-abu-bakkar-nadeem-427a94404?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+    linkedin: "https://www.linkedin.com/in/muhammad-abu-bakkar-nadeem-427a94404",
   },
   {
     name: "Muhammad Abdullah",
     role: "Backend Developer",
     id: "UL-BSCSM-A-24-43",
     icon: Code2,
-    accent: true, // Orange
+    accent: true, 
     github: "https://github.com/Abdullah-zx",
-    linkedin:
-      "https://www.linkedin.com/in/muhammad-abdullah-340534336/?lipi=urn%3Ali%3Apage%3Ap_mwlite_feed%3B5qFhtOfIQdCfrjK71LgWIw%3D%3D",
+    linkedin: "https://www.linkedin.com/in/muhammad-abdullah-340534336/",
   },
   {
-    name: "M. Umair Akram",
+    name: "Umair Akram",
     role: "Database Engineer",
     id: "UL-BSCSM-A-24-26",
     icon: Layers,
-    accent: false, // Green
+    accent: false, 
     github: "https://github.com/umaiirakram",
-    linkedin:
-      "https://www.linkedin.com/in/umair-akram-1b0416433?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+    linkedin: "https://www.linkedin.com/in/umair-akram-1b0416433",
   },
 ];
 
@@ -98,21 +95,18 @@ const features = [
     desc: "Long PDF notices translated into crisp, key bullet points powered by AI.",
     icon: Sparkles,
     badge: "AI Engine",
-    color: "green",
   },
   {
     title: "Tracked Complaints",
     desc: "Submit, track, and resolve campus infrastructure issues in real time.",
     icon: ShieldCheck,
     badge: "Real-time",
-    color: "orange",
   },
   {
     title: "Lost & Found Ledger",
     desc: "Centralized claim verification system for misplaced campus belongings.",
     icon: Layers,
     badge: "Verified",
-    color: "green",
   },
 ];
 
@@ -122,36 +116,32 @@ const milestones = [
     title: "Problem Definition",
     desc: "Identified campus friction: fragmented notices and unorganized complaints.",
     icon: BookOpen,
-    color: "green",
   },
   {
     phase: "02",
     title: "Full Stack Architecture",
     desc: "Designed a performant React/Next.js interface backed by robust API routing.",
     icon: Code2,
-    color: "orange",
   },
   {
     phase: "03",
     title: "AI Integration",
-    desc: "Engineered LLM summarization flows for quick comprehension.",
+    desc: "Engineered RAG pipeline for quick comprehension and policy-grounded guidance.",
     icon: Sparkles,
-    color: "green",
   },
   {
     phase: "04",
     title: "Campus Deployment",
     desc: "Delivered an operational smart platform ready for higher education.",
     icon: Rocket,
-    color: "orange",
   },
 ];
 
 const stats = [
-  { value: "4", label: "Core Modules", suffix: "", color: "green" },
-  { value: "100", label: "Responsive", suffix: "%", color: "orange" },
-  { value: "24", label: "AI Powered", suffix: "/7", color: "green" },
-  { value: "1", label: "Unified Platform", suffix: "", color: "orange" },
+  { value: "4", label: "Core Modules", suffix: "" },
+  { value: "100", label: "Fully Responsive", suffix: "%" },
+  { value: "24", label: "AI Powered", suffix: "/7" },
+  { value: "1", label: "Unified Platform", suffix: "" },
 ];
 
 /* ============================================================
@@ -169,36 +159,27 @@ const itemVariants: Variants = {
 };
 
 /* ============================================================
-   ANIMATED HERO BENTO GRID (More attractive)
+   ANIMATED HERO BENTO GRID (Responsive Fix)
    ============================================================ */
 
 function AnimatedHeroGrid() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <div className="relative w-full max-w-lg mx-auto lg:max-w-none flex items-center justify-center lg:justify-end perspective-1000">
-      {/* Orbiting dot 1 */}
+    <div className="relative w-full max-w-lg mx-auto lg:max-w-none flex items-center justify-center lg:justify-end perspective-1000 py-10">
+      {/* Orbiting dots */}
       <motion.div
-        animate={
-          shouldReduceMotion
-            ? {}
-            : { rotate: 360 }
-        }
+        animate={shouldReduceMotion ? {} : { rotate: 360 }}
         transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="absolute w-[500px] h-[500px] rounded-full pointer-events-none hidden lg:block"
+        className="absolute w-[400px] h-[400px] lg:w-[500px] lg:h-[500px] rounded-full pointer-events-none hidden lg:block"
         aria-hidden="true"
       >
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#E67E22] shadow-lg shadow-[#E67E22]/50" />
       </motion.div>
-      {/* Orbiting dot 2 */}
       <motion.div
-        animate={
-          shouldReduceMotion
-            ? {}
-            : { rotate: -360 }
-        }
+        animate={shouldReduceMotion ? {} : { rotate: -360 }}
         transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-        className="absolute w-[600px] h-[600px] rounded-full pointer-events-none hidden lg:block"
+        className="absolute w-[500px] h-[500px] lg:w-[600px] lg:h-[600px] rounded-full pointer-events-none hidden lg:block"
         aria-hidden="true"
       >
         <div className="absolute bottom-0 right-1/2 translate-x-1/2 w-3 h-3 rounded-full bg-[#28a745] shadow-lg shadow-[#28a745]/50" />
@@ -209,19 +190,13 @@ function AnimatedHeroGrid() {
         initial={{ opacity: 0, y: 40, rotateX: 10 }}
         animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
-        whileHover={shouldReduceMotion ? {} : { y: -5, scale: 1.02, rotateY: 2 }}
-        className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-sm rounded-[2rem] p-6 shadow-2xl shadow-[#227736]/10 border border-[#e2ebe6] overflow-hidden group"
+        whileHover={shouldReduceMotion ? {} : { y: -5 }}
+        className="relative z-10 w-full max-w-[340px] sm:max-w-md bg-white/95 backdrop-blur-md rounded-[2rem] p-6 shadow-2xl shadow-[#227736]/20 border border-[#e2ebe6] overflow-hidden group"
         style={{ transformStyle: "preserve-3d" }}
       >
         <div className="absolute inset-0 rounded-[2rem] border-2 border-transparent group-hover:border-[#227736]/30 transition-colors pointer-events-none" />
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-[#227736]/10 rounded-full blur-3xl pointer-events-none" />
-        {/* Animated shimmer line */}
-        <motion.div
-          animate={shouldReduceMotion ? {} : { x: ["-100%", "200%"] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", repeatDelay: 2 }}
-          className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-transparent via-[#E67E22]/10 to-transparent pointer-events-none"
-        />
-
+        
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-6">
             <motion.div
@@ -265,49 +240,36 @@ function AnimatedHeroGrid() {
         </div>
       </motion.div>
 
-      {/* Floating Card 1 (Orange) */}
+      {/* Floating Card 1 (Responsive Fix applied) */}
       <motion.div
         animate={shouldReduceMotion ? {} : { y: [0, -12, 0], rotate: [-2, 2, -2] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
         whileHover={{ scale: 1.05, boxShadow: "0 20px 30px -10px rgba(230, 126, 34, 0.3)" }}
-        className="absolute -top-8 -right-4 md:-right-12 z-20 bg-white/95 backdrop-blur-sm rounded-2xl p-3 px-4 shadow-xl border border-[#e2ebe6] flex items-center gap-2 cursor-pointer"
+        className="absolute -top-2 right-0 sm:-top-8 sm:-right-4 md:-right-12 z-20 bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl p-2 sm:p-3 sm:px-4 shadow-xl border border-[#e2ebe6] flex items-center gap-2 cursor-pointer"
       >
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E67E22] to-[#D35400] flex items-center justify-center shadow-md">
-          <Sparkles size={14} className="text-white" />
+        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#E67E22] to-[#D35400] flex items-center justify-center shadow-md">
+          <Sparkles size={12} className="text-white sm:w-4 sm:h-4" />
         </div>
         <div>
-          <p className="text-[10px] font-black text-[#0f1d17]">AI Powered</p>
-          <p className="text-[8px] font-semibold text-[#5a6e63]">24/7 Summaries</p>
+          <p className="text-[9px] sm:text-[10px] font-black text-[#0f1d17] whitespace-nowrap">AI Powered</p>
+          <p className="text-[7px] sm:text-[8px] font-semibold text-[#5a6e63] whitespace-nowrap">24/7 Summaries</p>
         </div>
       </motion.div>
 
-      {/* Floating Card 2 (Green) */}
+      {/* Floating Card 2 (Responsive Fix applied) */}
       <motion.div
         animate={shouldReduceMotion ? {} : { y: [0, 12, 0], rotate: [2, -2, 2] }}
         transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
         whileHover={{ scale: 1.05, boxShadow: "0 20px 30px -10px rgba(34, 119, 54, 0.3)" }}
-        className="absolute -bottom-6 -left-4 md:-left-12 z-20 bg-white/95 backdrop-blur-sm rounded-2xl p-3 px-4 shadow-xl border border-[#e2ebe6] flex items-center gap-2 cursor-pointer"
+        className="absolute -bottom-2 left-0 sm:-bottom-6 sm:-left-4 md:-left-12 z-20 bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl p-2 sm:p-3 sm:px-4 shadow-xl border border-[#e2ebe6] flex items-center gap-2 cursor-pointer"
       >
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#227736] to-[#1c6430] flex items-center justify-center shadow-md">
-          <ShieldCheck size={14} className="text-white" />
+        <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-[#227736] to-[#1c6430] flex items-center justify-center shadow-md">
+          <ShieldCheck size={12} className="text-white sm:w-4 sm:h-4" />
         </div>
         <div>
-          <p className="text-[10px] font-black text-[#0f1d17]">100% Secure</p>
-          <p className="text-[8px] font-semibold text-[#5a6e63]">Role-Based Access</p>
+          <p className="text-[9px] sm:text-[10px] font-black text-[#0f1d17] whitespace-nowrap">100% Secure</p>
+          <p className="text-[7px] sm:text-[8px] font-semibold text-[#5a6e63] whitespace-nowrap">Role-Based</p>
         </div>
-      </motion.div>
-
-      {/* Floating Card 3 (Orange) - New */}
-      <motion.div
-        animate={shouldReduceMotion ? {} : { y: [0, 8, 0], rotate: [1, -1, 1] }}
-        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-        whileHover={{ scale: 1.05, boxShadow: "0 20px 30px -10px rgba(230, 126, 34, 0.3)" }}
-        className="absolute top-1/3 -left-8 md:-left-16 z-20 bg-white/95 backdrop-blur-sm rounded-2xl p-2.5 px-3 shadow-xl border border-[#e2ebe6] flex items-center gap-2 cursor-pointer hidden md:flex"
-      >
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#E67E22] to-[#D35400] flex items-center justify-center shadow-md">
-          <Zap size={12} className="text-white" />
-        </div>
-        <p className="text-[9px] font-black text-[#0f1d17]">Fast Setup</p>
       </motion.div>
     </div>
   );
@@ -322,8 +284,12 @@ export default function AboutPage() {
   const shouldReduceMotion = useReducedMotion();
 
   const [mounted, setMounted] = useState(false);
+  
   useEffect(() => {
-    setMounted(true);
+    const frame = requestAnimationFrame(() => {
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const { scrollYProgress } = useScroll({
@@ -339,7 +305,7 @@ export default function AboutPage() {
       <Navbar />
 
       <main className="min-h-screen bg-[#f8faf9] text-[#0f1d17] overflow-x-hidden">
-        {/* ==================== HERO (Super Attractive) ==================== */}
+        {/* ==================== HERO ==================== */}
         <section
           ref={heroRef}
           className="relative bg-gradient-to-br from-[#165127] via-[#1c6430] to-[#227736] text-white pt-32 pb-40 overflow-hidden"
@@ -355,33 +321,17 @@ export default function AboutPage() {
             aria-hidden="true"
           />
 
-          {/* Glowing Orange Orb 1 */}
+          {/* Glow Orbs */}
           <motion.div
             animate={shouldReduceMotion ? {} : { scale: [1, 1.4, 1], opacity: [0.3, 0.7, 0.3], x: [0, 30, 0] }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
             className="absolute top-1/4 -left-40 w-[700px] h-[700px] rounded-full bg-[#E67E22]/25 blur-[140px] pointer-events-none"
             aria-hidden="true"
           />
-
-          {/* Glowing Green Orb 2 */}
           <motion.div
             animate={shouldReduceMotion ? {} : { scale: [1, 1.3, 1], opacity: [0.2, 0.5, 0.2], x: [0, -30, 0] }}
             transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
             className="absolute -bottom-40 -right-40 w-[600px] h-[600px] rounded-full bg-[#28a745]/20 blur-[130px] pointer-events-none"
-            aria-hidden="true"
-          />
-
-          {/* Small floating orbs */}
-          <motion.div
-            animate={shouldReduceMotion ? {} : { y: [0, -20, 0], opacity: [0.4, 0.8, 0.4] }}
-            transition={{ duration: 4, repeat: Infinity }}
-            className="absolute top-40 right-1/4 w-3 h-3 rounded-full bg-[#E67E22] shadow-lg shadow-[#E67E22]/50 pointer-events-none"
-            aria-hidden="true"
-          />
-          <motion.div
-            animate={shouldReduceMotion ? {} : { y: [0, 15, 0], opacity: [0.3, 0.7, 0.3] }}
-            transition={{ duration: 5, repeat: Infinity, delay: 1 }}
-            className="absolute bottom-1/3 left-1/4 w-2 h-2 rounded-full bg-[#28a745] shadow-lg shadow-[#28a745]/50 pointer-events-none"
             aria-hidden="true"
           />
 
@@ -407,11 +357,10 @@ export default function AboutPage() {
 
                 <motion.h1
                   variants={itemVariants}
-                  className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[0.95]"
+                  className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-[-0.04em] leading-[1.1] sm:leading-[1.05]"
                 >
-                  Smart Campus
-                  <br />
-                  <span className="bg-gradient-to-r from-[#28a745] via-[#E67E22] to-[#ffb347] bg-clip-text text-transparent bg-[length:200%_auto] animate-[shimmer_3s_linear_infinite]">
+                  <span className="block text-white mb-2">Smart Campus</span>
+                  <span className="block bg-gradient-to-r from-[#28a745] via-[#E67E22] to-[#ffb347] bg-clip-text text-transparent pb-2">
                     Innovation Team
                   </span>
                 </motion.h1>
@@ -430,7 +379,7 @@ export default function AboutPage() {
                   className="pt-4 flex flex-wrap gap-3 justify-center lg:justify-start"
                 >
                   <motion.a
-                    whileHover={{ scale: 1.05, y: -3, boxShadow: "0 15px 25px -5px rgba(230, 126, 34, 0.4)" }}
+                    whileHover={shouldReduceMotion ? {} : { scale: 1.05, y: -3, boxShadow: "0 15px 25px -5px rgba(230, 126, 34, 0.4)" }}
                     whileTap={{ scale: 0.95 }}
                     href="#features"
                     className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#E67E22] text-white font-bold text-sm shadow-xl shadow-[#E67E22]/30 transition-colors"
@@ -439,7 +388,7 @@ export default function AboutPage() {
                     <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                   </motion.a>
                   <motion.a
-                    whileHover={{ scale: 1.05, y: -3, backgroundColor: "rgba(255,255,255,0.15)" }}
+                    whileHover={shouldReduceMotion ? {} : { scale: 1.05, y: -3, backgroundColor: "rgba(255,255,255,0.15)" }}
                     whileTap={{ scale: 0.95 }}
                     href="#team"
                     className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#227736]/20 border border-[#28a745]/50 text-white font-bold text-sm backdrop-blur-md transition-colors hover:bg-[#227736]/30"
@@ -471,54 +420,50 @@ export default function AboutPage() {
               className="bg-white rounded-3xl shadow-2xl shadow-[#0f1d17]/5 border border-[#e2ebe6] p-6 md:p-8"
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 divide-x-0 md:divide-x divide-[#e2ebe6]">
-                {stats.map((s, i) => {
-                  const isGreen = s.color === "green";
-                  return (
-                    <motion.div
-                      key={s.label}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.1, type: "spring", stiffness: 200 }}
-                      className="text-center md:px-4 cursor-default transition-colors group"
-                    >
-                      <p className={`text-3xl md:text-4xl font-black ${isGreen ? "text-[#227736]" : "text-[#E67E22]"}`}>
-                        {s.value}
-                        <span className="text-inherit">{s.suffix}</span>
-                      </p>
-                      <p className="text-[10px] font-bold text-[#5a6e63] uppercase tracking-widest mt-1">
-                        {s.label}
-                      </p>
-                    </motion.div>
-                  );
-                })}
+                {stats.map((s, i) => (
+                  <motion.div
+                    key={s.label}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1, type: "spring", stiffness: 200 }}
+                    className="text-center md:px-4 cursor-default transition-colors group"
+                  >
+                    <p className="text-3xl md:text-4xl font-black text-[#227736]">
+                      {s.value}
+                      <span className="text-[#28a745]">{s.suffix}</span>
+                    </p>
+                    <p className="text-[10px] font-bold text-[#5a6e63] uppercase tracking-widest mt-1">
+                      {s.label}
+                    </p>
+                  </motion.div>
+                ))}
               </div>
             </motion.div>
           </div>
         </section>
 
-        {/* ==================== CORE FEATURES ==================== */}
+        {/* ==================== CORE FEATURES (Professional Green Hover) ==================== */}
         <div id="features" className="scroll-mt-24" />
-        <section className="py-20 bg-white">
+        <section className="py-24 bg-white relative">
           <div className="max-w-6xl mx-auto px-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="text-center max-w-2xl mx-auto mb-14"
+              className="text-center max-w-2xl mx-auto mb-16"
             >
               <span className="inline-block text-[10px] font-black tracking-[0.25em] text-[#227736] uppercase bg-[#227736]/10 px-4 py-1.5 rounded-full border border-[#227736]/20">
                 Core Capabilities
               </span>
               <h2 className="text-3xl md:text-4xl font-black text-[#0f1d17] mt-4 tracking-tight">
                 Engineered for{" "}
-                <span className="text-[#E67E22]">Campus Productivity</span>
+                <span className="text-[#227736]">Campus Productivity</span>
               </h2>
             </motion.div>
 
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-3 gap-8">
               {features.map((f, i) => {
-                const isOrange = f.color === "orange";
                 return (
                   <motion.div
                     key={f.title}
@@ -526,45 +471,26 @@ export default function AboutPage() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.12 }}
-                    whileHover={shouldReduceMotion ? {} : { y: -8, scale: 1.02 }}
-                    className={`group relative p-7 rounded-3xl bg-white border-2 transition-all duration-300 overflow-hidden ${
-                      isOrange ? "border-[#e2ebe6] hover:border-[#E67E22]" : "border-[#e2ebe6] hover:border-[#227736]"
-                    }`}
+                    whileHover={shouldReduceMotion ? {} : { y: -8 }}
+                    className="group relative p-8 rounded-3xl bg-[#f8faf9] border border-[#e2ebe6] hover:border-[#28a745]/50 hover:shadow-xl hover:shadow-[#28a745]/5 transition-all duration-300"
                   >
-                    <div
-                      className={`absolute -top-12 -right-12 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${
-                        isOrange ? "bg-[#E67E22]/20" : "bg-[#227736]/20"
-                      }`}
-                    />
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between mb-6">
+                        <div className="w-14 h-14 rounded-2xl bg-white border border-[#e2ebe6] text-[#165127] flex items-center justify-center shadow-sm group-hover:bg-[#165127] group-hover:text-white transition-colors duration-300">
+                          <f.icon size={26} strokeWidth={2} />
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#165127] bg-[#165127]/5 px-3.5 py-1.5 rounded-full border border-[#165127]/10">
+                          {f.badge}
+                        </span>
+                      </div>
 
-                    <div className="flex items-center justify-between mb-5">
-                      <motion.div
-                        whileHover={{ rotate: 10, scale: 1.15 }}
-                        className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg ${
-                          isOrange
-                            ? "bg-gradient-to-br from-[#E67E22] to-[#D35400] shadow-[#E67E22]/30"
-                            : "bg-gradient-to-br from-[#227736] to-[#1c6430] shadow-[#227736]/30"
-                        }`}
-                      >
-                        <f.icon size={24} />
-                      </motion.div>
-                      <span
-                        className={`text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full transition-colors ${
-                          isOrange
-                            ? "text-[#E67E22] bg-[#E67E22]/10 group-hover:bg-[#E67E22]/20"
-                            : "text-[#227736] bg-[#227736]/10 group-hover:bg-[#227736]/20"
-                        }`}
-                      >
-                        {f.badge}
-                      </span>
+                      <h3 className="font-black text-xl mb-3 text-[#0f1d17]">
+                        {f.title}
+                      </h3>
+                      <p className="text-sm text-[#5a6e63] leading-relaxed">
+                        {f.desc}
+                      </p>
                     </div>
-
-                    <h3 className={`font-black text-lg mb-2 transition-colors ${isOrange ? "text-[#0f1d17] group-hover:text-[#E67E22]" : "text-[#0f1d17] group-hover:text-[#227736]"}`}>
-                      {f.title}
-                    </h3>
-                    <p className="text-sm text-[#5a6e63] leading-relaxed">
-                      {f.desc}
-                    </p>
                   </motion.div>
                 );
               })}
@@ -572,14 +498,13 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* ==================== DEVELOPMENT PHASES ==================== */}
+        {/* ==================== DEVELOPMENT PHASES (Professional Green Hover) ==================== */}
         <div id="phases" className="scroll-mt-24" />
         <section className="py-24 bg-[#f8faf9] relative overflow-hidden">
           <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-[#E67E22]/5 blur-[150px] pointer-events-none"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-[#227736]/5 blur-[150px] pointer-events-none"
             aria-hidden="true"
           />
-
           <div className="relative max-w-6xl mx-auto px-6">
             <div className="grid lg:grid-cols-12 gap-12 items-start">
               <div className="lg:col-span-4 lg:sticky lg:top-24">
@@ -592,8 +517,8 @@ export default function AboutPage() {
                     System Evolution
                   </span>
                   <h2 className="text-3xl sm:text-4xl font-black text-[#0f1d17] mt-4 leading-tight tracking-tight">
-                    How CampusConnect{" "}
-                    <span className="text-[#E67E22]">Was Built</span>
+                    How CampusConnect <br />
+                    <span className="text-[#227736]">Was Built</span>
                   </h2>
                   <p className="text-[#5a6e63] mt-4 text-sm leading-relaxed">
                     From research on campus administrative pain-points to a fully
@@ -604,7 +529,6 @@ export default function AboutPage() {
 
               <div className="lg:col-span-8 space-y-4">
                 {milestones.map((m, idx) => {
-                  const isOrange = m.color === "orange";
                   return (
                     <motion.div
                       key={m.phase}
@@ -612,28 +536,19 @@ export default function AboutPage() {
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: idx * 0.1 }}
-                      whileHover={{ scale: 1.02, x: 10 }}
-                      className={`group relative p-6 rounded-2xl bg-white border transition-all duration-300 ${
-                        isOrange ? "border-[#e2ebe6] hover:border-[#E67E22]" : "border-[#e2ebe6] hover:border-[#227736]"
-                      }`}
+                      whileHover={shouldReduceMotion ? {} : { scale: 1.01, x: 5 }}
+                      className="group relative p-6 rounded-2xl bg-white border border-[#e2ebe6] hover:border-[#28a745]/30 hover:shadow-md transition-all duration-300"
                     >
                       <div className="flex items-start gap-5">
-                        <motion.div
-                          whileHover={{ rotate: 15, scale: 1.1 }}
-                          className={`shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl text-white shadow-lg ${
-                            isOrange 
-                              ? "bg-gradient-to-br from-[#E67E22] to-[#D35400] shadow-[#E67E22]/20" 
-                              : "bg-gradient-to-br from-[#227736] to-[#1c6430] shadow-[#227736]/20"
-                          }`}
-                        >
+                        <div className="shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl text-[#165127] bg-[#eaf6ee] group-hover:bg-[#165127] group-hover:text-white transition-colors duration-300">
                           {m.phase}
-                        </motion.div>
+                        </div>
                         <div className="flex-1 pt-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <h4 className={`font-black text-base transition-colors ${isOrange ? "text-[#0f1d17] group-hover:text-[#E67E22]" : "text-[#0f1d17] group-hover:text-[#227736]"}`}>
+                            <h4 className="font-black text-base text-[#0f1d17]">
                               {m.title}
                             </h4>
-                            <m.icon size={16} className={isOrange ? "text-[#E67E22]" : "text-[#227736]"} />
+                            <m.icon size={16} className="text-[#5a6e63]" />
                           </div>
                           <p className="text-xs text-[#5a6e63] leading-relaxed">
                             {m.desc}
@@ -648,7 +563,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* ==================== TEAM GRID (GitHub/LinkedIn Restored) ==================== */}
+        {/* ==================== TEAM GRID (Hovering Orange/Greeen based on member) ==================== */}
         <div id="team" className="scroll-mt-24" />
         <section className="py-24 bg-white">
           <div className="max-w-6xl mx-auto px-6">
@@ -663,7 +578,7 @@ export default function AboutPage() {
               </span>
               <h2 className="text-3xl md:text-4xl font-black text-[#0f1d17] mt-4 tracking-tight">
                 Team Profiles &amp;{" "}
-                <span className="text-[#E67E22]">IDs</span>
+                <span className="text-[#227736]">IDs</span>
               </h2>
               <p className="text-sm text-[#5a6e63] mt-3">
                 Connect with the developers behind CampusConnect
@@ -680,43 +595,42 @@ export default function AboutPage() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.1 }}
-                    whileHover={shouldReduceMotion ? {} : { y: -10, scale: 1.03 }}
-                    className={`group relative p-6 rounded-3xl bg-white border shadow-sm hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col ${
-                      isOrange ? "border-[#e2ebe6] hover:border-[#E67E22]" : "border-[#e2ebe6] hover:border-[#227736]"
+                    whileHover={shouldReduceMotion ? {} : { y: -6 }}
+                    className={`group relative p-6 rounded-3xl bg-[#f8faf9] border border-[#e2ebe6] shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col ${
+                      isOrange ? "hover:border-[#E67E22]/50" : "hover:border-[#28a745]/50"
                     }`}
                   >
                     <div
-                      className={`absolute top-0 inset-x-0 h-1.5 ${
+                      className={`absolute top-0 inset-x-0 h-1.5 transition-opacity duration-300 opacity-0 group-hover:opacity-100 ${
                         isOrange
-                          ? "bg-gradient-to-r from-[#E67E22] to-[#ffb347]"
-                          : "bg-gradient-to-r from-[#227736] to-[#28a745]"
+                          ? "bg-[#E67E22]"
+                          : "bg-[#28a745]"
                       }`}
                     />
 
                     <div className="flex justify-center mb-4 mt-3">
                       <div className="relative">
-                        <motion.div
-                          whileHover={{ rotate: 10, scale: 1.1 }}
-                          className={`w-20 h-20 rounded-3xl flex items-center justify-center text-white shadow-xl ${
+                        <div className={`w-20 h-20 rounded-3xl flex items-center justify-center text-white shadow-md ${
                             isOrange
-                              ? "bg-gradient-to-br from-[#E67E22] to-[#D35400] shadow-[#E67E22]/30"
-                              : "bg-gradient-to-br from-[#227736] to-[#1c6430] shadow-[#227736]/30"
-                          }`}
-                        >
+                              ? "bg-[#E67E22]"
+                              : "bg-[#165127]"
+                          }`}>
                           <member.icon size={32} />
-                        </motion.div>
-                        <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#28a745] border-4 border-white animate-pulse" />
+                        </div>
+                        <span className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-4 border-white animate-pulse ${
+                          isOrange ? "bg-[#E67E22]" : "bg-[#28a745]"
+                        }`} />
                       </div>
                     </div>
 
                     <h3
-                      className="font-black text-base text-[#0f1d17] text-center line-clamp-1"
+                      className="font-black text-[15px] text-[#0f1d17] text-center line-clamp-1"
                       title={member.name}
                     >
                       {member.name}
                     </h3>
                     <p
-                      className={`text-[10px] font-black uppercase tracking-widest text-center mt-1 ${
+                      className={`text-[10px] font-black uppercase tracking-widest text-center mt-1.5 ${
                         isOrange ? "text-[#E67E22]" : "text-[#227736]"
                       }`}
                     >
@@ -724,35 +638,38 @@ export default function AboutPage() {
                     </p>
 
                     <div className="mt-3 text-center">
-                      <span className="inline-block text-[10px] font-mono font-bold text-[#5a6e63] bg-[#f8faf9] py-1 px-2.5 rounded-full border border-[#e2ebe6]">
+                      <span className="inline-block text-[10px] font-mono font-bold text-[#5a6e63] bg-white py-1 px-2.5 rounded-full border border-[#e2ebe6]">
                         {member.id}
                       </span>
                     </div>
 
-                    {/* Social Links (GitHub + LinkedIn) - Transparent, Green/Orange Hover */}
                     <div className="flex items-center justify-center gap-3 mt-5 pt-4 border-t border-[#e2ebe6]">
                       {member.github && (
                         <motion.a
-                          whileHover={{ scale: 1.15, y: -2 }}
+                          whileHover={shouldReduceMotion ? {} : { scale: 1.1, y: -2 }}
                           whileTap={{ scale: 0.9 }}
                           href={member.github}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${member.name} on GitHub`}
-                          className="w-10 h-10 rounded-xl bg-transparent border border-[#e2ebe6] text-[#5a6e63] flex items-center justify-center hover:bg-[#227736] hover:border-[#227736] hover:text-white transition-all duration-300"
+                          className={`w-10 h-10 rounded-xl bg-transparent border border-[#e2ebe6] text-[#5a6e63] flex items-center justify-center transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                            isOrange ? "hover:bg-[#E67E22] hover:border-[#E67E22] hover:text-white focus-visible:ring-[#E67E22]" : "hover:bg-[#165127] hover:border-[#165127] hover:text-white focus-visible:ring-[#165127]"
+                          }`}
                         >
                           <GithubIcon size={18} />
                         </motion.a>
                       )}
                       {member.linkedin && (
                         <motion.a
-                          whileHover={{ scale: 1.15, y: -2 }}
+                          whileHover={shouldReduceMotion ? {} : { scale: 1.1, y: -2 }}
                           whileTap={{ scale: 0.9 }}
                           href={member.linkedin}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`${member.name} on LinkedIn`}
-                          className="w-10 h-10 rounded-xl bg-transparent border border-[#e2ebe6] text-[#5a6e63] flex items-center justify-center hover:bg-[#E67E22] hover:border-[#E67E22] hover:text-white transition-all duration-300"
+                          className={`w-10 h-10 rounded-xl bg-transparent border border-[#e2ebe6] text-[#5a6e63] flex items-center justify-center transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                            isOrange ? "hover:bg-[#E67E22] hover:border-[#E67E22] hover:text-white focus-visible:ring-[#E67E22]" : "hover:bg-[#165127] hover:border-[#165127] hover:text-white focus-visible:ring-[#165127]"
+                          }`}
                         >
                           <LinkedinIcon size={18} />
                         </motion.a>
@@ -807,7 +724,7 @@ export default function AboutPage() {
                   issue management, and AI-powered summaries.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3 justify-center">
-                  <motion.div whileHover={{ scale: 1.05, y: -3 }} whileTap={{ scale: 0.95 }}>
+                  <motion.div whileHover={shouldReduceMotion ? {} : { scale: 1.05, y: -3 }} whileTap={{ scale: 0.95 }}>
                     <Button
                       href="/register"
                       size="lg"
@@ -816,7 +733,7 @@ export default function AboutPage() {
                       Get Started <ArrowRight size={18} className="ml-1" />
                     </Button>
                   </motion.div>
-                  <motion.div whileHover={{ scale: 1.05, y: -3 }} whileTap={{ scale: 0.95 }}>
+                  <motion.div whileHover={shouldReduceMotion ? {} : { scale: 1.05, y: -3 }} whileTap={{ scale: 0.95 }}>
                     <Button
                       href="/contact"
                       variant="ghost"
