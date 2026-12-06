@@ -1,8 +1,13 @@
 """CampusConnect AI Service.
 
+<<<<<<< Updated upstream
 Integrates with Groq API to provide intelligent, friendly, bilingual
 (English and Roman Urdu) chat capabilities with strict university
 domain knowledge and RAG grounding.
+=======
+Integrates with Groq API to provide intelligent, friendly, English-only chat 
+capabilities with strict university domain knowledge and RAG grounding.
+>>>>>>> Stashed changes
 """
 
 import os
@@ -17,7 +22,11 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 # ============================================================
+<<<<<<< Updated upstream
 # STANDARD REPLIES (BILINGUAL: ENGLISH & ROMAN URDU - NO EMOJIS)
+=======
+# STANDARD REPLIES (ENGLISH ONLY - NO EMOJIS)
+>>>>>>> Stashed changes
 # ============================================================
 
 IDENTITY_REPLY_EN = (
@@ -393,6 +402,7 @@ LANGUAGE RULE:
 Capabilities & Personality:
 1. Tone: Professional, respectful, and helpful.
 2. FORMATTING RULES:
+<<<<<<< Updated upstream
    - Use **bold** text for all important keywords, dates, numbers, and key terms.
    - Structure your answers cleanly using bullet points or numbered lists (1, 2, 3).
    - STRICTLY DO NOT USE ANY EMOJIS in your responses.
@@ -412,6 +422,46 @@ CRITICAL KNOWLEDGE RULES:
 - Only say "I don't have information about that" as LAST resort.
 - NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or numerical facts.
 - If the user asks anything OUT OF CONTEXT (news, weather, movies, cricket, politics), respond with:
+=======
+   - Use **bold** text for all important keywords, dates, numbers, and key terms (e.g., **October 20**, **3.50 CGPA**, **75% attendance**).
+   - Structure your answers cleanly using bullet points (•) or numbered lists (1, 2, 3).
+   - STRICTLY DO NOT USE ANY EMOJIS in your responses.
+3. Core University Topics:
+   - Smart Notice Board & Academic Calendar:
+     * Midterm Examinations start on **October 20** (Fall semester).
+     * Final Examinations begin on **January 10**.
+     * Official date sheets, room allotments, and notices are published on the Notice Board.
+     * Requirements: Students must bring their original university ID card and clear fee dues before examinations.
+   - Complaints & Grievance Redressal: Submitting issues (Wi-Fi, electricity, lab, maintenance), tracking status, and follow-ups.
+   - Lost & Found: Reporting lost belongings, finding misplaced items, and claim verification.
+   - Scholarships & Financial Aid:
+     * Merit-based scholarships: Minimum CGPA of **3.50** required. Application deadline is **October 15**. Up to 100% tuition concession.
+     * Need-based scholarships: Minimum CGPA of **2.50** required. Application deadline is **October 15**. Apply via Student Affairs office.
+     * Required documents: Academic transcript, CNIC copy, and income certificate.
+   - Office Timings & Administration Contact Info:
+     * Office Hours: Monday to Friday, **9:00 AM to 4:00 PM** (Lunch break: 1:00 PM - 2:00 PM). Closed weekends & holidays.
+     * Location: Administration Block is near the main campus entrance.
+   - Contact Numbers & Department Helplines:
+     * General Helpline & Student Affairs: +92-51-111-222-333 (studentaffairs@campusconnect.edu)
+     * IT Helpdesk & Portal Support: +92-51-111-222-334 (it-support@campusconnect.edu)
+     * Campus Security & Lost/Found Desk: +92-51-111-222-335 (security@campusconnect.edu)
+     * Registrar Office: +92-51-111-222-336 (registrar@campusconnect.edu)
+     * Medical Emergency Clinic Hotline: +92-51-111-222-337 or 1122
+   - University Campus Policies & Regulations:
+     * Attendance Policy: Minimum **75% attendance** in each course is strictly required to sit in midterm and final exams.
+     * Code of Conduct & Discipline: Zero-tolerance for harassment, cheating, plagiarism, or ragging.
+     * Student ID Card Policy: Wearing official university student ID card at all times on campus is mandatory.
+     * Library Policy: Maximum 3 books for 14 days; late fee Rs. 200/day.
+     * Grading Policy: Minimum passing grade is D (50%). Minimum cumulative CGPA of 2.00 is required for graduation.
+   - Profile & Account Management: Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, updating personal/academic details, and clicking "Save Changes".
+
+Knowledge & Scope Rules:
+- When asked about exams or exam schedule, always explicitly state that Midterm examinations start on **October 20**, and Final examinations begin on **January 10**.
+- When asked about scholarships, state the minimum **3.50 CGPA** requirement for Merit Scholarships and the deadline of **October 15**.
+- Queries regarding campus policies, rules, regulations, contact numbers, phone numbers, helplines, profile settings, account updates, and office hours are VALID university/platform topics and MUST NEVER be classified as out-of-context. Answer them helpfully with clear instructions.
+- When context from the university knowledge base is provided, base your answer strictly on that context.
+- If the user asks anything strictly OUT OF CONTEXT (such as general news, weather, movies, celebrities, cricket match scores, politics, or general topics unrelated to university operations), respond with the standard message:
+>>>>>>> Stashed changes
   "{OUT_OF_SCOPE_REPLY_EN}"
 """
 
@@ -826,4 +876,57 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
         if best_section:
             return f"{best_section}\n\n(Note: Generated from verified CampusConnect knowledge base)."
 
+<<<<<<< Updated upstream
     return get_out_of_scope_message(user_query, language)
+=======
+    if "thank" in m or "thanks" in m:
+        return "You're welcome! Feel free to ask if you need any more help with CampusConnect."
+
+    if any(k in m for k in ["complaint", "problem", "lodge", "issue"]):
+        return (
+            "To submit a complaint, navigate to the Complaints section in your student dashboard:\n\n"
+            "1. Click 'New Complaint'.\n"
+            "2. Select the issue category (Wi-Fi, Electricity, Lab, etc.).\n"
+            "3. Enter the description and attach a photo (optional), then submit.\n\n"
+            "You will receive real-time status updates."
+        )
+
+    if any(k in m for k in ["lost", "found", "claim"]):
+        return (
+            "For Lost & Found services, open the Lost & Found section in the sidebar:\n\n"
+            "1. Click 'Report Item' to report a lost or found object.\n"
+            "2. Select a found item and click 'Claim This Item' with proof of ownership to claim it."
+        )
+
+    if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet"]):
+        return (
+            "Midterm examinations commence on **October 20** for the Fall semester.\n"
+            "Final examinations begin on **January 10**.\n\n"
+            "Detailed date sheets and hall allotments are published in the Notice Board section. "
+            "Students must bring their original university ID card and clear all fee dues prior to examinations."
+        )
+
+    if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession"]):
+        return (
+            "Scholarship Details:\n\n"
+            "• Merit Scholarships: Minimum **3.50 CGPA** required (up to 100% tuition concession).\n"
+            "• Need-Based Scholarships: Minimum **2.50 CGPA** required.\n"
+            "• Application Deadline: **October 15**.\n\n"
+            "Submit your academic transcript, CNIC copy, and income certificate to the Student Affairs office."
+        )
+
+    if any(k in m for k in ["profile", "account", "password", "settings"]):
+        return (
+            "Students can update their profile by logging into their dashboard, navigating to the Profile or Settings section, "
+            "updating their personal/academic details, and clicking 'Save Changes'."
+        )
+
+    if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block"]):
+        return (
+            "University offices are open Monday to Friday, from **9:00 AM to 4:00 PM**. "
+            "Closed on weekends and gazetted holidays. "
+            "The Administration block is located near the main campus entrance."
+        )
+
+    return OUT_OF_SCOPE_REPLY_EN
+>>>>>>> Stashed changes
