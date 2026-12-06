@@ -8,6 +8,9 @@ import type {
   Notification,
 } from "@/types";
 
+/* ============================================================
+   NOTICES
+   ============================================================ */
 export const mockNotices: Notice[] = [
   {
     id: 1,
@@ -54,6 +57,9 @@ export const mockNotices: Notice[] = [
   },
 ];
 
+/* ============================================================
+   COMPLAINTS
+   ============================================================ */
 export const mockComplaints: Complaint[] = [
   {
     id: 1,
@@ -96,6 +102,11 @@ export const mockComplaints: Complaint[] = [
   },
 ];
 
+/* ============================================================
+   LOST & FOUND
+   — Backend matches: imageUrl, reporterId, createdAt
+   — Removed: date, images, reportedBy (backend doesn't have them)
+   ============================================================ */
 export const mockLostFound: LostFoundItem[] = [
   {
     id: 1,
@@ -104,12 +115,11 @@ export const mockLostFound: LostFoundItem[] = [
     description:
       "Black leather wallet containing CNIC and student card. Lost near cafeteria.",
     location: "Cafeteria, Block B",
-    date: "2025-09-23",
-    images: [],
-    reportedBy: 1,
+    imageUrl: null,
+    reporterId: 1,
     reporterName: "Sara Manzoor",
     status: "open",
-    createdAt: "2025-09-23",
+    createdAt: "2025-09-23T00:00:00.000Z",
   },
   {
     id: 2,
@@ -117,46 +127,62 @@ export const mockLostFound: LostFoundItem[] = [
     title: "Blue Water Bottle",
     description: "Found a blue steel water bottle in Library Hall.",
     location: "Library Hall",
-    date: "2025-09-24",
-    images: [],
-    reportedBy: 2,
+    imageUrl: null,
+    reporterId: 2,
     reporterName: "Abdullah",
     status: "open",
-    createdAt: "2025-09-24",
+    createdAt: "2025-09-24T00:00:00.000Z",
   },
 ];
 
+/* ============================================================
+   CLAIMS
+   — Backend matches: itemId, claimantId, message, status, createdAt
+   — Removed: proof (backend uses `message`)
+   ============================================================ */
 export const mockClaims: Claim[] = [
   {
     id: 1,
     itemId: 2,
     claimantId: 1,
     claimantName: "Sara Manzoor",
-    proof: "My name is written on the bottom of the bottle.",
+    message: "My name is written on the bottom of the bottle.",
     status: "pending",
-    createdAt: "2025-09-25",
+    createdAt: "2025-09-25T00:00:00.000Z",
   },
 ];
 
+/* ============================================================
+   NOTIFICATIONS
+   — Backend matches: title, message, isRead, link, createdAt
+   — `read` optional rakha for backwards compat
+   ============================================================ */
 export const mockNotifications: Notification[] = [
   {
     id: 1,
     title: "New Notice Published",
     message: "Mid-Term Examination Schedule Fall 2025 has been published.",
     type: "notice",
+    isRead: false,
     read: false,
-    createdAt: "2025-09-25",
+    link: null,
+    createdAt: "2025-09-25T00:00:00.000Z",
   },
   {
     id: 2,
     title: "Complaint Update",
     message: "Your complaint 'Wi-Fi not working in Lab 3' is now In Progress.",
     type: "complaint",
+    isRead: false,
     read: false,
-    createdAt: "2025-09-24",
+    link: null,
+    createdAt: "2025-09-24T00:00:00.000Z",
   },
 ];
 
+/* ============================================================
+   USERS
+   ============================================================ */
 export const mockUser: User = {
   id: 1,
   name: "Sara Manzoor",
@@ -164,6 +190,7 @@ export const mockUser: User = {
   role: "student",
   department: "Computer Science",
   semester: 5,
+  isActive: true,
 };
 
 export const mockAdmin: User = {
@@ -171,4 +198,5 @@ export const mockAdmin: User = {
   name: "Sir Safi Ullah",
   email: "admin@campusconnect.edu",
   role: "admin",
+  isActive: true,
 };

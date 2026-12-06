@@ -7,10 +7,11 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: "student" | "admin";
+  role: "student" | "staff" | "admin"; // ✅ staff added (backend has it)
   department?: string;
   semester?: number;
   avatar?: string;
+  isActive?: boolean;
 }
 
 /* ============================================================
@@ -38,17 +39,22 @@ export interface Notification {
   id: number;
   title: string;
   message: string;
-  type: string;
-  read: boolean;
-  isRead?: boolean;
+  type?: string;
+  read?: boolean;
+  isRead?: boolean;        // ✅ backend returns `isRead` (camelCase)
+  link?: string | null;
   createdAt: string;
 }
 
 /* ============================================================
    COMPLAINT
    ============================================================ */
-// ✅ "rejected" add kar diya hai taake status comparison error khatam ho
-export type ComplaintStatus = "submitted" | "assigned" | "in-progress" | "resolved" | "rejected";
+export type ComplaintStatus =
+  | "submitted"
+  | "assigned"
+  | "in-progress"
+  | "resolved"
+  | "rejected";
 
 export interface Complaint {
   id: number;
@@ -56,14 +62,14 @@ export interface Complaint {
   description: string;
   category: string;
   status: ComplaintStatus;
-  priority?: string; // ✅ Priority add ki hai taake error na aaye
+  priority?: string;
   images: string[];
   studentId: number;
   studentName: string;
   assignedTo?: string | null;
   createdAt: string;
   updatedAt: string;
-  location?: string;
+  location?: string;       // frontend form uses it; backend doesn't store yet
 }
 
 /* ============================================================
@@ -77,16 +83,13 @@ export interface LostFoundItem {
   type: ItemType;
   title: string;
   description: string;
-  location: string;
-  date: string;
-  images: string[];
-  image_url?: string | null;
-  reportedBy: number;
-  reporterId?: number;
-  reporterName: string;
+  location: string | null;
+  imageUrl?: string | null;   // ✅ camelCase — matches backend `imageUrl`
+  reporterId: number;         // ✅ backend returns `reporterId`
+  reporterName?: string | null; // optional (backend may not include yet)
   status: ItemStatus;
-  createdAt: string;
-  category?: string; // ✅ Yeh category add ki hai taake Lost & Found page par error na aaye
+  createdAt: string;          // ✅ backend returns `createdAt`
+  category?: string;          // optional — frontend UI hint
 }
 
 /* ============================================================
@@ -116,5 +119,6 @@ export interface Staff {
   department?: string;
   phone?: string;
   status?: "active" | "inactive";
+  is_active?: boolean;
   createdAt?: string;
 }

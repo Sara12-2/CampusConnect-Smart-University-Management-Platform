@@ -65,15 +65,15 @@ export default function ItemCard({ item, index = 0, href }: Props) {
             <div className="mt-3 space-y-1.5 text-xs text-slate-500">
               <p className="flex items-center gap-1.5">
                 <MapPin size={11} className="text-orange-500 shrink-0" />
-                <span className="truncate">{item.location}</span>
+                <span className="truncate">{item.location ?? "N/A"}</span>
               </p>
               <p className="flex items-center gap-1.5">
                 <Calendar size={11} className="text-orange-500 shrink-0" />
-                {formatDate(item.date)}
+                {formatDate(item.createdAt)}
               </p>
               <p className="flex items-center gap-1.5">
                 <User size={11} className="text-orange-500 shrink-0" />
-                {item.reporterName}
+                {item.reporterName ?? "Unknown"}
               </p>
             </div>
 

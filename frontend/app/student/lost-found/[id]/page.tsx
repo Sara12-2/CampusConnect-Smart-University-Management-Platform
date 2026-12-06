@@ -5,10 +5,9 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, MapPin, Calendar, User, X, FileCheck, 
+  ArrowLeft, MapPin, Calendar, User, X, FileCheck,
   Loader2, AlertCircle, Image as ImageIcon
 } from "lucide-react";
-import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import EmptyState from "@/components/ui/EmptyState";
@@ -32,8 +31,14 @@ export default function ItemDetail() {
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  const [imageError, setImageError] = useState(false);
+
   const fetchItem = useCallback(async () => {
-    if (!itemId) return;
+    if (!itemId) {
+      setError("Invalid item ID.");
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch(`${API_URL}/api/lost-found/${itemId}`);
       if (!res.ok) throw new Error("Item not found.");
@@ -51,14 +56,33 @@ export default function ItemDetail() {
     void fetchItem();
   }, [fetchItem]);
 
+  /* ============================================================
+     Build full image URL safely
+     - If backend returns absolute URL → use as-is
+     - If backend returns relative path → prefix with API_URL
+     ============================================================ */
+  const buildImageUrl = (url?: string | null): string => {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    if (url.startsWith("/")) return `${API_URL}${url}`;
+    return `${API_URL}/${url}`;
+  };
+
   const handleClaimSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setSubmitError("");
 
+    // ✅ Client-side validation (matches backend min_length=5)
+    if (claimMessage.trim().length < 5) {
+      setSubmitError("Proof must be at least 5 characters long.");
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("You must be logged in to claim an item.");
+      if (!item) throw new Error("Item not loaded.");
 
       const res = await fetch(`${API_URL}/api/claims`, {
         method: "POST",
@@ -67,8 +91,8 @@ export default function ItemDetail() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          itemId: item?.id,
-          message: claimMessage,
+          itemId: item.id,
+          message: claimMessage.trim(),
         }),
       });
 
@@ -78,10 +102,12 @@ export default function ItemDetail() {
         if (
           errData &&
           typeof errData === "object" &&
-          "detail" in errData &&
-          typeof (errData as { detail: unknown }).detail === "string"
+          "detail" in errData
         ) {
-          msg = (errData as { detail: string }).detail;
+          const detail = (errData as { detail: unknown }).detail;
+          if (typeof detail === "string") msg = detail;
+          else if (Array.isArray(detail) && detail[0]?.msg)
+            msg = String(detail[0].msg);
         }
         throw new Error(msg);
       }
@@ -121,6 +147,9 @@ export default function ItemDetail() {
     );
   }
 
+  const imageSrc = buildImageUrl(item.imageUrl);
+  const showImage = imageSrc && !imageError;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -135,18 +164,18 @@ export default function ItemDetail() {
       </Link>
 
       <div className="bg-white rounded-3xl border border-[#e2ebe6] overflow-hidden shadow-sm">
-        
-        {/* ✅ HEADER: Image dikhayein agar mojood ho */}
+
+        {/* ============ IMAGE BANNER ============ */}
         <div className="relative h-64 bg-gray-100 flex items-center justify-center overflow-hidden">
-          {item.imageUrl ? (
-            // Agar image hai to bada banner image dikhayein
-            <img 
-              src={`${API_URL}${item.imageUrl}`} 
-              alt={item.title} 
-              className="w-full h-full object-cover" 
+          {showImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageSrc}
+              alt={item.title}
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
             />
           ) : (
-            // Agar image nahi hai to gradient placeholder dikhayein
             <div
               className={`w-full h-full flex flex-col items-center justify-center text-white ${
                 item.type === "lost"
@@ -162,17 +191,20 @@ export default function ItemDetail() {
               </p>
             </div>
           )}
-          
-          {/* Type Badge (Image ke upar) */}
+
+          {/* Type Badge (over image) */}
           <div className="absolute top-4 left-4">
-            <span className={`px-3 py-1 rounded-lg text-xs font-bold text-white uppercase tracking-wider ${
-              item.type === 'lost' ? 'bg-[#E67E22]' : 'bg-[#227736]'
-            }`}>
+            <span
+              className={`px-3 py-1 rounded-lg text-xs font-bold text-white uppercase tracking-wider ${
+                item.type === "lost" ? "bg-[#E67E22]" : "bg-[#227736]"
+              }`}
+            >
               {item.type}
             </span>
           </div>
         </div>
 
+        {/* ============ DETAILS ============ */}
         <div className="p-8">
           <h1 className="text-3xl font-extrabold text-[#0f1d17] mt-1">
             {item.title}
@@ -192,7 +224,7 @@ export default function ItemDetail() {
             </div>
             <div className="flex items-center gap-2 text-[#5a6e63]">
               <User size={15} className="text-[#E67E22]" /> Reported by User #
-              {item.reportedBy || item.reporterId}
+              {item.reporterId}
             </div>
           </div>
 
@@ -215,13 +247,13 @@ export default function ItemDetail() {
               animate={{ opacity: 1, y: 0 }}
               className="mt-5 p-4 bg-[#eaf6ee] border border-[#c8e6d1] rounded-xl text-[#227736] text-sm font-semibold"
             >
-               Claim submitted successfully! Admin will verify it.
+              Claim submitted successfully! Admin will verify it.
             </motion.div>
           )}
         </div>
       </div>
 
-      {/* Claim Modal */}
+      {/* ============ CLAIM MODAL ============ */}
       <AnimatePresence>
         {claimOpen && (
           <motion.div
@@ -229,7 +261,7 @@ export default function ItemDetail() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setClaimOpen(false)}
+            onClick={() => !submitting && setClaimOpen(false)}
           >
             <motion.div
               initial={{ scale: 0.9 }}
@@ -239,12 +271,11 @@ export default function ItemDetail() {
               className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl"
             >
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-xl font-bold text-[#0f1d17]">
-                  Submit Claim
-                </h2>
+                <h2 className="text-xl font-bold text-[#0f1d17]">Submit Claim</h2>
                 <button
-                  onClick={() => setClaimOpen(false)}
+                  onClick={() => !submitting && setClaimOpen(false)}
                   className="p-2 rounded-lg hover:bg-[#f8faf9] text-[#5a6e63] transition-colors"
+                  aria-label="Close"
                 >
                   <X size={18} />
                 </button>
@@ -252,23 +283,27 @@ export default function ItemDetail() {
 
               {submitError && (
                 <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-[#fdeaea] border border-[#f5c2c7] text-[#dc3545]">
-                  <AlertCircle size={16} />
+                  <AlertCircle size={16} className="shrink-0" />
                   <p className="text-xs font-semibold">{submitError}</p>
                 </div>
               )}
 
-              <form onSubmit={handleClaimSubmit} className="space-y-4">
+              <form onSubmit={handleClaimSubmit} className="space-y-4" noValidate>
                 <Textarea
                   label="Proof / Description"
                   rows={4}
                   placeholder="Describe unique details about the item only you would know..."
-                  required
                   value={claimMessage}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                    setClaimMessage(e.target.value)
-                  }
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                    setClaimMessage(e.target.value);
+                    if (submitError) setSubmitError("");
+                  }}
                   disabled={submitting}
                 />
+                <p className="text-[11px] text-[#5a6e63]">
+                  Minimum 5 characters required.
+                </p>
+
                 <div className="flex gap-3 pt-2">
                   <Button
                     type="button"
@@ -282,7 +317,7 @@ export default function ItemDetail() {
                   <Button
                     type="submit"
                     variant="secondary"
-                    disabled={submitting}
+                    disabled={submitting || claimMessage.trim().length < 5}
                     className="flex-1"
                   >
                     {submitting ? (
