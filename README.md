@@ -1,432 +1,100 @@
-# CampusConnect
+# CampusConnect - Smart University Management Platform
 
-**CampusConnect** is a web-based university management and student services platform designed to bring important campus services into one place.
+**CampusConnect** is an AI-powered, full-stack university management platform designed to digitize and streamline campus operations. It provides a centralized portal for digital notices, complaint tracking, a verified Lost & Found system, and a 24/7 AI-powered chatbot.
 
-The system combines a **Smart Digital Notice Board**, **University Complaint & Issue Management System**, and **University Lost & Found System** into a single platform.
-
-It helps students stay updated with university notices, report campus-related problems, find lost items, and interact with university administration through an easy-to-use web interface.
+Built as a final semester project for the **Web Technologies** course at the **University of Layyah**, this platform addresses fragmented communication and manual administrative tasks by offering a unified, role-based digital experience.
 
 ---
 
-## Project Overview
+## 🌟 Key Features
 
-In universities, students often need to use different platforms or contact different departments for common campus-related activities such as checking notices, reporting classroom or laboratory issues, or finding lost belongings.
+### 1. Smart Notice Board
+*   **AI Summarization:** Long PDFs and paragraphs are automatically summarized into key bullet points using Groq LLM.
+*   **Targeted Notices:** Filter notices by department and semester.
+*   **Pinned Notices:** Important notices stay at the top.
+*   **Real-time:** Admins can publish and manage notices instantly.
 
-**CampusConnect** provides a centralized platform where these services can be managed together.
+### 2. Complaint Management System
+*   **Submit & Track:** Students can submit complaints with images (Wi-Fi, Lab, Furniture, etc.) and track their real-time status (`Submitted → In Progress → Resolved`).
+*   **Admin Assignment:** Admins can assign complaints to specific staff members and update statuses.
+*   **Notifications:** Students receive in-app notifications on every status change.
 
-The system provides separate functionality for **students** and **administrators**, making it easier to publish information, manage complaints, handle lost and found items, and keep students informed.
+### 3. Lost & Found Portal
+*   **Report Items:** Users can report items as "Lost" or "Found" with location and image details.
+*   **Verified Claims:** If a user recognizes an item, they can submit a claim with proof of ownership.
+*   **Admin Verification:** Admins review claims; once approved, the item status changes to `claimed` and the rightful owner is notified.
 
----
+### 4. AI Chatbot (RAG Pipeline)
+*   **24/7 Support:** Answers student queries at any time using only official university policies.
+*   **Zero Hallucination:** Uses Retrieval-Augmented Generation (RAG) with ChromaDB to ground answers in factual documents.
+*   **Bilingual:** Detects Roman Urdu and replies in the same language.
+*   **Voice & Streaming:** Features Web Speech API for voice input, word-by-word streaming, and text-to-speech.
+*   **Role-Aware:** Provides actionable shortcut links based on whether the user is a student, admin, or guest.
 
-## Main Modules
-
-### 1. Smart Digital Notice Board
-
-The Notice Board module allows university administrators to publish and manage important notices.
-
-Students can:
-
-* View university notices
-* Search notices
-* Filter notices according to department and semester
-* View notice details
-* See notice deadlines
-* Receive deadline reminders
-* Receive notifications for important notices
-* View pinned/important notices
-* Get short AI-generated summaries of lengthy notices
-
-Administrators can:
-
-* Create notices
-* Edit notices
-* Delete notices
-* Pin important notices
-* Set notice deadlines
-* Target notices to specific departments and semesters
-* Manage published notices
+### 5. Contact & Support
+*   **Serverless Form:** Integrated with Web3Forms API for reliable, direct-to-email inquiries without backend overhead.
 
 ---
 
-### 2. University Complaint & Issue Management
+## 🏗️ System Architecture
 
-This module allows students to report problems and issues within the university.
+The platform uses a decoupled client-server architecture:
 
-Students can report issues related to:
-
-* Classrooms
-* Computer Labs
-* Electricity
-* Wi-Fi
-* Furniture
-* Other campus facilities
-
-Students can:
-
-* Submit complaints
-* Add complaint descriptions
-* Upload images as evidence
-* Select complaint category
-* Track complaint status
-* View complaint history
-* Check updates on submitted complaints
-
-Administrators can:
-
-* View all complaints
-* Filter complaints by category and status
-* Assign complaints to responsible staff
-* Update complaint status
-* Monitor pending and resolved complaints
-* Manage complaints through an admin dashboard
-
-### Complaint Status
-
-The system can use statuses such as:
-
-`Submitted → Assigned → In Progress → Resolved`
+*   **Frontend (Next.js 16):** Handles UI, routing, animations (Framer Motion), and state management.
+*   **Backend (FastAPI):** Provides REST APIs, JWT authentication, and business logic.
+*   **Database (PostgreSQL):** Relational storage (3NF) for users, notices, complaints, claims, etc.
+*   **Vector Database (ChromaDB):** Stores embeddings of university policies for the RAG chatbot.
+*   **LLM Engine (Groq API):** Handles notice summarization and chatbot responses (`openai/gpt-oss-20b`).
 
 ---
 
-### 3. University Lost & Found
+## 💻 Tech Stack
 
-The Lost & Found module helps students report lost or found items within the university.
+### Frontend
+*   **Framework:** Next.js 16 (App Router), React, TypeScript
+*   **Styling:** Tailwind CSS, Framer Motion (Animations)
+*   **Icons:** Lucide React
+*   **Form Handling:** Web3Forms API
 
-Users can:
+### Backend
+*   **Framework:** Python 3.12, FastAPI
+*   **ORM:** SQLAlchemy
+*   **Validation:** Pydantic
+*   **Auth:** JWT, bcrypt (12 rounds)
 
-* Report a lost item
-* Report a found item
-* Add item name and description
-* Upload item images
-* Add location information
-* Add date and time
-* Search for lost or found items
-* Filter listings
-* Submit a claim for an item
+### Database & AI
+*   **Relational DB:** PostgreSQL (8 tables, 7 foreign keys)
+*   **Vector Store:** ChromaDB (cosine similarity, 768-dim embeddings)
+*   **LLM:** Groq API (openai/gpt-oss-20b)
 
-Administrators can:
-
-* Manage lost and found listings
-* Manage submitted claims
-* Verify claims
-* Manage users
-* Remove inappropriate listings
-* Monitor the Lost & Found system
-
----
-
-## AI Feature
-
-CampusConnect also includes an AI-powered feature for the Digital Notice Board.
-
-### AI Notice Summarization
-
-Long university notices can sometimes contain a lot of information.
-
-The system can generate a short and easy-to-understand summary of a notice.
-
-For example:
-
-**Original Notice:**
-
-A lengthy university announcement containing details about registration dates, required documents, fees, deadlines, and instructions.
-
-**AI Summary:**
-
-> Registration starts on 20 September. Students must submit the required documents before 30 September. Late submissions may not be accepted.
-
-This helps students quickly understand the important information without reading the complete notice first.
+### Deployment
+*   **Frontend:** Vercel
+*   **Backend:** Render / Railway
+*   **Database:** Neon / Supabase (PostgreSQL)
 
 ---
 
-## User Roles
+## 🗄️ Database Schema Overview
 
-### Student
-
-Students can:
-
-* Register/Login
-* View notices
-* Search and filter notices
-* Receive notifications
-* View AI summaries
-* Submit complaints
-* Upload complaint images
-* Track complaint status
-* Report lost items
-* Report found items
-* Search Lost & Found listings
-* Submit item claims
-
-### Administrator
-
-Administrators can:
-
-* Login to the admin panel
-* Manage students/users
-* Create and manage notices
-* Pin important notices
-* Manage notice deadlines
-* Manage complaints
-* Assign complaints to staff
-* Update complaint status
-* Manage Lost & Found listings
-* Review item claims
-* Monitor system activity
-* View dashboard statistics
+*   **users:** id, email, password_hash, name, role (student/admin), department, semester
+*   **notices:** id, title, content, summary, category, author_id (FK), is_pinned
+*   **complaints:** id, title, description, category, status, user_id (FK), assigned_to
+*   **lost_found:** id, title, description, type (lost/found), status, user_id (FK)
+*   **claims:** id, item_id (FK), claimant_id (FK), verified_by (FK), status, message
+*   *(Plus `notifications`, `staff`, and `departments`)*
 
 ---
 
-## Admin Dashboard
-
-The admin dashboard provides an overview of the university platform.
-
-Possible dashboard statistics include:
-
-* Total Students
-* Total Notices
-* Active Notices
-* Pending Complaints
-* Resolved Complaints
-* Lost Items
-* Found Items
-* Pending Claims
-
-The dashboard can also display recent complaints, recent notices, and recent Lost & Found reports.
-
----
-
-## Key Features
-
-* Student Authentication
-* Admin Authentication
-* Role-Based Access
-* Smart Digital Notice Board
-* Department-Based Notices
-* Semester-Based Notices
-* Notice Search & Filtering
-* Pinned Notices
-* Deadline Reminders
-* Notifications
-* AI Notice Summarization
-* Complaint Submission
-* Complaint Image Upload
-* Complaint Status Tracking
-* Complaint Assignment
-* Lost Item Reporting
-* Found Item Reporting
-* Image Uploads
-* Item Search & Filtering
-* Item Claim System
-* Admin Dashboard
-* User Management
-
----
-
-## Suggested Website Structure
-
-```text
-CampusConnect
-│
-├── Home
-├── Notices
-│   ├── All Notices
-│   ├── Important Notices
-│   └── Notice Details
-│
-├── Complaints
-│   ├── Submit Complaint
-│   ├── My Complaints
-│   └── Complaint Details
-│
-├── Lost & Found
-│   ├── Lost Items
-│   ├── Found Items
-│   ├── Report Lost Item
-│   ├── Report Found Item
-│   └── Item Details
-│
-├── Notifications
-│
-├── Student Profile
-│
-└── Admin Panel
-    ├── Dashboard
-    ├── Users
-    ├── Notices
-    ├── Complaints
-    ├── Lost & Found
-    └── Claims
-```
-
----
-
-## Basic Workflow
-
-### Notice Workflow
-
-```text
-Admin Creates Notice
-        ↓
-Select Department / Semester
-        ↓
-Publish Notice
-        ↓
-Student Receives Notification
-        ↓
-Student Views Notice
-        ↓
-AI Summary Available
-        ↓
-Deadline Reminder
-```
+## 🔄 Workflows
 
 ### Complaint Workflow
-
 ```text
 Student Submits Complaint
         ↓
-Admin Reviews Complaint
+Admin Reviews & Assigns to Staff
         ↓
-Complaint Assigned to Staff
+Status: In Progress
         ↓
-Staff Works on Issue
-        ↓
-Status Updated
-        ↓
-Complaint Resolved
+Status: Resolved (Student Notified)
+
 ```
-
-### Lost & Found Workflow
-
-```text
-Student Reports Lost/Found Item
-        ↓
-Listing Published
-        ↓
-Other Students Search Listings
-        ↓
-Student Finds Matching Item
-        ↓
-Claim Submitted
-        ↓
-Admin Verifies Claim
-        ↓
-Item Returned
-```
-
----
-
-## Technology Stack
-
-The project can be developed using the technologies taught in the Web Technologies course.
-
-### Frontend
-
-* HTML5
-* CSS3
-* Bootstrap
-* JavaScript
-
-### Backend
-
-* Flask / Python
-
-### Database
-
-* MySQL
-
-### AI
-
-* AI API for notice summarization
-
-### Development Tools
-
-* Visual Studio Code
-* Git
-* GitHub
-* Browser Developer Tools
-
----
-
-## Database Modules
-
-The database can contain tables such as:
-
-```text
-users
-departments
-notices
-notifications
-complaints
-complaint_images
-staff
-lost_found_items
-claims
-```
-
-The exact database structure can be expanded according to the final implementation.
-
----
-
-## Security
-
-The system should include basic security features such as:
-
-* User authentication
-* Admin authentication
-* Password protection
-* Role-based access control
-* Input validation
-* File upload validation
-* Protected admin routes
-* Secure database queries
-
----
-
-## Project Objectives
-
-The main objectives of CampusConnect are:
-
-1. To provide a centralized platform for university students.
-2. To make university notices easier to access and search.
-3. To help students report and track campus issues.
-4. To provide a digital Lost & Found system.
-5. To improve communication between students and administration.
-6. To reduce manual handling of common student services.
-7. To use AI to simplify lengthy university notices.
-
----
-
-## Future Improvements
-
-Future versions of CampusConnect can include:
-
-* Email notifications
-* Mobile application
-* Real-time notifications
-* WhatsApp notifications
-* Advanced AI notice summarization
-* AI chatbot for university information
-* Complaint priority detection
-* Analytics and reports
-* Staff-specific dashboards
-* QR-based item verification
-* Multi-language support
-
----
-
-## Project Status
-
-**Status:** In Development
-
-CampusConnect is being developed as a semester project for the **Web Technologies** course.
-
----
-
-## Team
-
-**Project:** CampusConnect
-**Type:** University Web Application
-**Course:** Web Technologies
-**Purpose:** Semester Project
