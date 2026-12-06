@@ -1,106 +1,76 @@
-"""CampusConnect Embedding Service.
+"""CampusConnect Local Embedding Service.
 
-Converts textual documents, questions, and chunks into dense numerical vectors
-using Google Gemini's text-embedding-004 model.
+Converts university documents, policies, guides, and user queries into
+normalized 768-dimensional numerical vectors using deterministic local
+feature-hashing (unigrams + bigrams with L2 normalization).
+
+Zero external embedding API dependencies; pairs directly with ChromaDB
+cosine similarity search and Groq LLM.
 """
 
-import os
+import re
+import math
 import hashlib
-import logging
-from typing import List, Optional
-
-from app.config import settings
-
-logger = logging.getLogger(__name__)
+from typing import List
 
 DEFAULT_EMBEDDING_DIM = 768
 
+_STOP_WORDS = {
+    "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+    "in", "on", "at", "to", "for", "of", "with", "by", "from", "as",
+    "and", "or", "but", "if", "this", "that", "these", "those", "it",
+    "its", "do", "does", "did", "can", "could", "will", "would", "should",
+    "i", "me", "my", "we", "our", "you", "your", "he", "she", "they",
+}
 
-def _get_api_key() -> str:
-    key = settings.gemini_api_key or os.getenv("GEMINI_API_KEY", "")
-    return key.strip()
+
+def _tokenize(text: str) -> List[str]:
+    """Extract normalized unigrams and bigrams for semantic overlap."""
+    words = [
+        w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+        if len(w) > 1 and w not in _STOP_WORDS
+    ]
+    if not words:
+        words = re.findall(r"[a-z0-9]+", (text or "").lower())
+
+    tokens = list(words)
+    for i in range(len(words) - 1):
+        tokens.append(f"{words[i]}_{words[i + 1]}")
+    return tokens
 
 
-def _pseudo_embedding(text: str, dim: int = DEFAULT_EMBEDDING_DIM) -> List[float]:
-    """Generates a deterministic pseudo-random unit vector when external API is unreachable."""
-    h = hashlib.sha256(text.encode("utf-8")).digest()
-    vec = []
-    for i in range(dim):
-        b = h[i % len(h)]
-        val = ((b + (i * 31) % 256) / 255.0) * 2.0 - 1.0
-        vec.append(round(val, 6))
-    # Normalize
-    norm = sum(x * x for x in vec) ** 0.5
-    if norm > 0:
-        vec = [round(x / norm, 6) for x in vec]
+def _local_vector_embedding(text: str, dim: int = DEFAULT_EMBEDDING_DIM) -> List[float]:
+    """Generate an L2-normalized feature-hashed TF vector for cosine similarity."""
+    clean_text = (text or "").strip()
+    if not clean_text:
+        return [0.0] * dim
+
+    tokens = _tokenize(clean_text)
+    if not tokens:
+        return [0.0] * dim
+
+    vec = [0.0] * dim
+    for tok in tokens:
+        digest = hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest()
+        idx = int.from_bytes(digest[:4], "little") % dim
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        # Give bigrams slightly higher weight for phrase matching
+        weight = 1.35 if "_" in tok else 1.0
+        vec[idx] += sign * weight
+
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm > 0.0:
+        vec = [round(v / norm, 6) for v in vec]
     return vec
 
 
 def get_embedding(text: str) -> List[float]:
-    """Generate embedding vector for a single text string."""
-    clean_text = (text or "").strip()
-    if not clean_text:
-        return [0.0] * DEFAULT_EMBEDDING_DIM
-
-    api_key = _get_api_key()
-    if api_key:
-        # Try google-genai SDK
-        try:
-            from google import genai  # type: ignore
-
-            client = genai.Client(api_key=api_key)
-            model_name = getattr(settings, "embedding_model", "text-embedding-004")
-            result = client.models.embed_content(
-                model=model_name,
-                contents=clean_text,
-            )
-            if hasattr(result, "embedding") and hasattr(result.embedding, "values"):
-                return list(result.embedding.values)
-            if hasattr(result, "embeddings") and len(result.embeddings) > 0:
-                return list(result.embeddings[0].values)
-        except Exception as exc:
-            logger.debug(f"google.genai embedding error: {exc}. Trying fallback...")
-
-        # Try google.generativeai SDK if installed
-        try:
-            import google.generativeai as legacy_genai  # type: ignore
-
-            legacy_genai.configure(api_key=api_key)
-            result = legacy_genai.embed_content(
-                model="models/text-embedding-004",
-                content=clean_text,
-            )
-            if isinstance(result, dict) and "embedding" in result:
-                return result["embedding"]
-        except ImportError:
-            pass
-        except Exception as exc:
-            logger.debug(f"legacy google.generativeai embedding error: {exc}")
-
-
-    return _pseudo_embedding(clean_text)
+    """Generate a 768-dim local embedding vector for a single text string."""
+    return _local_vector_embedding(text)
 
 
 def get_embeddings(texts: List[str]) -> List[List[float]]:
-    """Generate embedding vectors for a batch of text strings."""
+    """Generate 768-dim local embedding vectors for a batch of text strings."""
     if not texts:
         return []
-
-    api_key = _get_api_key()
-    if api_key:
-        try:
-            # pyrefly: ignore[missing-import]
-            from google import genai
-
-            client = genai.Client(api_key=api_key)
-            model_name = getattr(settings, "embedding_model", "text-embedding-004")
-            result = client.models.embed_content(
-                model=model_name,
-                contents=texts,
-            )
-            if hasattr(result, "embeddings") and result.embeddings:
-                return [list(e.values) for e in result.embeddings]
-        except Exception as exc:
-            logger.debug(f"Batch embedding failed ({exc}). Falling back to per-item...")
-
-    return [get_embedding(t) for t in texts]
+    return [_local_vector_embedding(t) for t in texts]

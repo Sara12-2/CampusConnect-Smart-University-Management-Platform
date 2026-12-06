@@ -1,288 +1,360 @@
+// components/layout/Topbar.tsx
 "use client";
-import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Bell,
-  Search,
-  Menu,
-  X,
-  LogOut,
-  User,
-  ChevronDown,
-  Sparkles,
+import { 
+  Menu, LogOut, Bell, User as UserIcon, Settings, Search, 
+  MessageSquare, CheckCircle2, UserPlus, ChevronDown, 
+  Clock, ShieldCheck, Loader2, Inbox
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import type { User } from "@/types";
 import { cn } from "@/lib/utils";
+import { getApiUrl } from "@/lib/api";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_URL = getApiUrl();
 
-interface Props {
-  role?: "student" | "admin";
+interface TopbarProps {
+  role: "student" | "admin";
   onMenuClick?: () => void;
 }
 
-export default function Topbar({ role = "student", onMenuClick }: Props) {
+// Notification type define karein
+interface Notification {
+  id: number;
+  title: string;
+  message: string;
+  isRead: boolean;
+  link?: string;
+  userId: number;
+  createdAt: string;
+}
+
+export default function Topbar({ role, onMenuClick }: TopbarProps) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [mobileSearch, setMobileSearch] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   
-  // Dynamic User & Notification State
-  const [user, setUser] = useState<any>(null);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  // Dropdown States
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  
+  // Real Notifications State
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifLoading, setNotifLoading] = useState(true);
+  
+  // Search State
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
+  // User data fetch karein (localStorage se)
   useEffect(() => {
-    // 1. Get User from LocalStorage
     const userStr = localStorage.getItem("user");
     if (userStr) {
-      setUser(JSON.parse(userStr));
-    } else {
-      // Fallback if no user (shouldn't happen if logged in)
-      setUser({ name: "Guest User", email: "guest@campusconnect.edu", role: role });
-    }
-
-    // 2. Fetch Real Notifications
-    const fetchNotifs = async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
-        
-        const res = await fetch(`${API_URL}/api/notifications`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setNotifications(data);
-        }
-      } catch (err) {
-        console.error("Failed to load notifications", err);
+        setUser(JSON.parse(userStr));
+      } catch {
+        setUser({ id: 0, name: "Guest User", email: "", role });
       }
-    };
-    fetchNotifs();
+    } else {
+      setUser({ id: 0, name: "Guest User", email: "", role });
+    }
   }, [role]);
 
-  const unread = notifications.filter((n) => !n.isRead).length;
+  // ✅ REAL NOTIFICATIONS FETCH KAREIN (Fake data hata diya)
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+        if (!token) return;
+
+        const res = await fetch(`${API_URL}/api/notifications`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          setNotifications(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        console.error("Failed to load notifications:", err);
+      } finally {
+        setNotifLoading(false);
+      }
+    };
+    fetchNotifications();
+  }, []);
 
   // Close dropdowns on outside click
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setProfileOpen(false);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) setIsProfileOpen(false);
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) setIsNotifOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Keyboard Shortcut for Search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleLogout = () => {
-    // Clear storage on logout
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("role");
-    setProfileOpen(false);
+    sessionStorage.removeItem("token");
+    document.cookie = "token=; path=/; max-age=0";
     router.push("/login");
   };
 
-  // Get initials safely
-  const getInitials = (name: string) => {
-    if (!name) return "U";
-    return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+  const initials = user?.name
+    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : "GU";
+
+  const unreadCount = notifications.filter(n => !n.isRead).length;
+
+  // Notification Icon Generator (title ke hisaab se)
+  const getNotifIcon = (title: string) => {
+    const t = title.toLowerCase();
+    if (t.includes("complaint")) return { Icon: MessageSquare, color: "text-[#E67E22]", bg: "bg-[#fdf2e3]" };
+    if (t.includes("user") || t.includes("registered") || t.includes("joined")) return { Icon: UserPlus, color: "text-[#227736]", bg: "bg-[#eaf6ee]" };
+    if (t.includes("claim")) return { Icon: CheckCircle2, color: "text-[#227736]", bg: "bg-[#eaf6ee]" };
+    if (t.includes("notice")) return { Icon: Bell, color: "text-[#E67E22]", bg: "bg-[#fdf2e3]" };
+    return { Icon: Bell, color: "text-[#5a6e63]", bg: "bg-[#f8faf9]" };
   };
 
-  const initials = getInitials(user?.name || "");
-  const displayName = user?.name || "User";
-  const firstName = displayName.split(" ")[0];
-  const userEmail = user?.email || "user@campusconnect.edu";
-  const userRole = user?.role || role;
-
-  // Theme Config
-  const cfg = {
-    label: role === "admin" ? "Admin Panel —" : "Welcome back,",
-    searchFocus: "focus:border-[#227736] focus:ring-[#227736]/10",
-    iconHover: "hover:bg-[#eaf6ee] hover:text-[#227736]",
-    notifDot: "bg-[#E67E22]",
-    avatar: role === "admin" ? "from-[#E67E22] to-[#d4701a]" : "from-[#227736] to-[#28a745]",
-    profileLink: role === "admin" ? "/admin" : "/student/profile",
-    notificationsLink: role === "admin" ? "/admin" : "/student/notifications",
-    roleBadge: role === "admin" ? "bg-[#fdf2e3] text-[#B45A0B] border border-[#E67E22]/30" : "bg-[#eaf6ee] text-[#227736] border border-[#c8e6d1]",
+  // Time formatter
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e2ebe6]">
-      <div className="h-0.5 bg-gradient-to-r from-[#227736] via-[#28a745] to-[#E67E22]" />
-
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3">
-        {/* LEFT: Menu + Greeting */}
-        <div className="flex items-center gap-3 min-w-0">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.9 }}
+    <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-[#e2ebe6] px-4 md:px-6 h-16 flex items-center justify-between gap-4 shadow-sm shadow-[#0f1d17]/5 transition-all">
+      
+      {/* LEFT SECTION */}
+      <div className="flex items-center gap-3 shrink-0">
+        {onMenuClick && (
+          <button
             onClick={onMenuClick}
-            className="md:hidden p-2 rounded-xl text-[#227736] hover:bg-[#eaf6ee] transition-colors duration-300"
+            className="md:hidden w-9 h-9 rounded-xl border border-[#e2ebe6] flex items-center justify-center text-[#0f1d17] hover:bg-[#eaf6ee] transition-all"
+            aria-label="Open menu"
           >
-            <Menu size={20} />
-          </motion.button>
-
-          <div className="min-w-0">
-            <p className="text-[10px] text-[#5a6e63] truncate uppercase tracking-wider font-semibold">
-              {cfg.label}
-            </p>
-            <h2 className="font-bold text-[#0f1d17] truncate text-sm md:text-base tracking-tight">
-              {firstName}
-            </h2>
-          </div>
-        </div>
-
-        {/* CENTER: Search */}
-        <div className="hidden md:block flex-1 max-w-md mx-4">
-          <div className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5a6e63] group-focus-within:text-[#227736] transition-colors duration-300" size={15} />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={role === "admin" ? "Search users, notices..." : "Search notices, items..."}
-              className={cn("w-full pl-10 pr-10 py-2 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] text-[#0f1d17] placeholder:text-[#5a6e63]/60 outline-none transition-all duration-300 focus:bg-white focus:ring-4", cfg.searchFocus)}
-            />
-            {query ? (
-              <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5a6e63] hover:text-[#227736] hover:bg-[#eaf6ee] p-1 rounded-md transition-all"><X size={13} /></button>
-            ) : (
-              <kbd className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 items-center gap-0.5 text-[10px] font-mono text-[#5a6e63] bg-white border border-[#e2ebe6] rounded-md px-1.5 py-0.5">⌘K</kbd>
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT: Actions */}
-        <div className="flex items-center gap-1.5 md:gap-2">
-          <button onClick={() => setMobileSearch((v) => !v)} className="md:hidden p-2 rounded-xl text-[#5a6e63] hover:bg-[#eaf6ee] hover:text-[#227736] transition-all duration-300">
-            <Search size={18} />
+            <Menu size={18} />
           </button>
+        )}
 
-          {/* NOTIFICATIONS */}
-          <div ref={notifRef} className="relative">
-            <motion.button
-              whileHover={{ scale: 1.05, y: -1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => { setNotifOpen((v) => !v); setProfileOpen(false); }}
-              className={cn("relative p-2 rounded-xl text-[#5a6e63] transition-all duration-300", cfg.iconHover)}
-            >
-              <motion.div animate={unread > 0 ? { rotate: [0, -10, 10, -10, 0] } : {}} transition={{ duration: 0.6, repeat: Infinity, repeatDelay: 3 }}>
-                <Bell size={18} />
-              </motion.div>
-
-              {unread > 0 && (
-                <>
-                  <motion.span animate={{ scale: [1, 1.4, 1], opacity: [1, 0.6, 1] }} transition={{ duration: 2, repeat: Infinity }} className={cn("absolute top-1 right-1 w-2.5 h-2.5 rounded-full ring-2 ring-white", cfg.notifDot)} />
-                  <span className="absolute top-0 right-0 min-w-4 h-4 px-1 rounded-full bg-[#dc3545] text-white text-[8px] font-bold flex items-center justify-center ring-2 ring-white">{unread}</span>
-                </>
-              )}
-            </motion.button>
-
-            <AnimatePresence>
-              {notifOpen && (
-                <motion.div initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.2 }} className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl shadow-black/10 border border-[#e2ebe6] overflow-hidden">
-                  <div className="relative px-4 py-3 border-b border-[#e2ebe6] flex items-center justify-between">
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#227736] to-[#E67E22]" />
-                    <h3 className="font-bold text-sm text-[#0f1d17] flex items-center gap-1.5"><Bell size={13} className="text-[#227736]" />Notifications</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#fdf2e3] text-[#B45A0B] border border-[#E67E22]/30 uppercase tracking-wider">{unread} new</span>
-                  </div>
-
-                  <div className="max-h-80 overflow-y-auto">
-                    {notifications.length === 0 ? (
-                      <div className="p-8 text-center">
-                        <div className="w-12 h-12 mx-auto rounded-xl bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-3"><Bell size={20} className="text-[#227736]" /></div>
-                        <p className="text-sm text-[#5a6e63]">No notifications</p>
-                      </div>
-                    ) : (
-                      notifications.slice(0, 5).map((n, i) => (
-                        <Link key={n.id} href={cfg.notificationsLink} onClick={() => setNotifOpen(false)} className={cn("group relative block px-4 py-3 border-b border-[#f8faf9] hover:bg-[#f8faf9] transition-colors duration-300", !n.isRead && "bg-[#eaf6ee]/40")}>
-                          <div className="flex items-start gap-2.5">
-                            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border", n.isRead ? "bg-[#f8faf9] border-[#e2ebe6] text-[#5a6e63]" : "bg-[#fdf2e3] border-[#E67E22]/30 text-[#E67E22]")}><Bell size={13} /></div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <p className={cn("text-sm truncate", n.isRead ? "font-medium text-[#5a6e63]" : "font-bold text-[#0f1d17]")}>{n.title}</p>
-                                {!n.isRead && <span className="w-1.5 h-1.5 rounded-full bg-[#E67E22] shrink-0 mt-1.5" />}
-                              </div>
-                              <p className="text-xs text-[#5a6e63] line-clamp-2 mt-0.5">{n.message}</p>
-                            </div>
-                          </div>
-                        </Link>
-                      ))
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+        <div className="hidden sm:block">
+          <div className="flex items-center gap-1.5">
+            <span className={cn("w-1.5 h-1.5 rounded-full animate-pulse", role === "admin" ? "bg-[#E67E22]" : "bg-[#227736]")} />
+            <p className="text-[10px] font-bold text-[#5a6e63] uppercase tracking-widest">
+              {role === "admin" ? "Admin Panel" : "Student Portal"}
+            </p>
           </div>
-
-          {/* PROFILE */}
-          <div ref={profileRef} className="relative">
-            <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setProfileOpen((v) => !v); setNotifOpen(false); }} className="flex items-center gap-2 p-1 rounded-full hover:bg-[#f8faf9] transition-all duration-300">
-              <div className={cn("relative w-9 h-9 rounded-full bg-gradient-to-br text-white flex items-center justify-center font-bold text-sm shadow-md shadow-[#227736]/20 ring-2 ring-white", cfg.avatar)}>
-                {initials}
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#28a745] border-2 border-white" />
-              </div>
-              <div className="hidden md:block text-left">
-                <p className="text-xs font-bold text-[#0f1d17] truncate max-w-24">{firstName}</p>
-              </div>
-              <ChevronDown size={14} className={cn("hidden md:block text-[#5a6e63] transition-transform duration-300", profileOpen && "rotate-180")} />
-            </motion.button>
-
-            <AnimatePresence>
-              {profileOpen && (
-                <motion.div initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} transition={{ duration: 0.2 }} className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl shadow-black/10 border border-[#e2ebe6] overflow-hidden">
-                  <div className="relative px-4 py-4 border-b border-[#e2ebe6]">
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#227736] to-[#E67E22]" />
-                    <div className="flex items-center gap-3">
-                      <div className={cn("w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center font-bold shadow-md", cfg.avatar)}>{initials}</div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-sm text-[#0f1d17] truncate">{displayName}</p>
-                        <p className="text-xs text-[#5a6e63] truncate">{userEmail}</p>
-                      </div>
-                    </div>
-                    <span className={cn("inline-flex items-center gap-1 mt-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full", cfg.roleBadge)}><Sparkles size={10} />{userRole}</span>
-                  </div>
-
-                  <div className="py-1">
-                    <Link href={cfg.profileLink} onClick={() => setProfileOpen(false)} className="group flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#5a6e63] hover:bg-[#f8faf9] hover:text-[#227736] transition-all duration-300">
-                      <div className="w-7 h-7 rounded-md bg-[#f8faf9] group-hover:bg-[#eaf6ee] flex items-center justify-center transition-colors"><User size={13} /></div>
-                      My Profile
-                    </Link>
-                  </div>
-
-                  <div className="border-t border-[#e2ebe6] py-1">
-                    <button onClick={handleLogout} className="group w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#dc3545] hover:bg-[#fdeaea] transition-all duration-300 font-bold">
-                      <div className="w-7 h-7 rounded-md bg-[#fdeaea] group-hover:bg-[#dc3545] group-hover:text-white flex items-center justify-center transition-colors"><LogOut size={13} /></div>
-                      Logout
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <p className="text-sm font-black text-[#0f1d17] tracking-tight">
+            Welcome, {user?.name?.split(" ")[0] || "Guest"}
+          </p>
         </div>
       </div>
 
-      {/* MOBILE SEARCH */}
-      <AnimatePresence>
-        {mobileSearch && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="md:hidden overflow-hidden border-t border-[#e2ebe6] bg-white">
-            <div className="p-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5a6e63]" size={16} />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className={cn("w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-[#f8faf9] border-2 border-[#e2ebe6] text-[#0f1d17] outline-none transition-all focus:bg-white focus:ring-4 placeholder:text-[#5a6e63]/60", cfg.searchFocus)} />
-              </div>
+      {/* SEARCH BAR */}
+      <div className="flex-1 max-w-md mx-auto hidden md:block">
+        <div className="relative group">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5a6e63] group-focus-within:text-[#227736] transition-colors" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search anything..."
+            className="w-full pl-10 pr-12 py-2 text-sm rounded-xl bg-[#f8faf9] border border-[#e2ebe6] focus:bg-white focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 outline-none transition-all"
+          />
+          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold text-[#5a6e63] bg-white border border-[#e2ebe6] rounded">
+            /
+          </kbd>
+        </div>
+      </div>
+
+      {/* RIGHT SECTION */}
+      <div className="flex items-center gap-2 md:gap-3 shrink-0">
+        
+        {/* 1. NOTIFICATIONS DROPDOWN - REAL DATA */}
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={() => setIsNotifOpen(!isNotifOpen)}
+            className={cn(
+              "relative w-9 h-9 rounded-xl border flex items-center justify-center transition-all group",
+              isNotifOpen ? "bg-[#eaf6ee] border-[#227736]/30 text-[#227736]" : "border-[#e2ebe6] text-[#5a6e63] hover:bg-[#eaf6ee] hover:border-[#227736]/30 hover:text-[#227736]"
+            )}
+            aria-label="Notifications"
+          >
+            <Bell size={16} className={cn("transition-transform duration-300", !isNotifOpen && "group-hover:rotate-12")} />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center bg-[#E67E22] text-white text-[9px] font-bold rounded-full border-2 border-white px-1">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </button>
+
+          <AnimatePresence>
+            {isNotifOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                transition={{ duration: 0.15 }}
+                className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl border border-[#e2ebe6] shadow-xl shadow-[#0f1d17]/10 overflow-hidden z-50"
+              >
+                <div className="flex items-center justify-between p-4 border-b border-[#e2ebe6] bg-[#f8faf9]">
+                  <h3 className="font-bold text-sm text-[#0f1d17]">Notifications</h3>
+                  {unreadCount > 0 && (
+                    <span className="text-[10px] font-bold text-[#E67E22] bg-[#fdf2e3] px-2 py-0.5 rounded-full">{unreadCount} New</span>
+                  )}
+                </div>
+                
+                <div className="max-h-[300px] overflow-y-auto">
+                  {notifLoading ? (
+                    <div className="flex justify-center py-8">
+                      <Loader2 size={24} className="animate-spin text-[#227736]" />
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-[#5a6e63]">
+                      <Inbox size={32} className="mb-2 opacity-40" />
+                      <p className="text-xs font-medium">No notifications yet</p>
+                    </div>
+                  ) : (
+                    notifications.slice(0, 5).map((n) => {
+                      const { Icon, color, bg } = getNotifIcon(n.title);
+                      return (
+                        <div 
+                          key={n.id} 
+                          className={cn(
+                            "p-3 border-b border-[#e2ebe6] hover:bg-[#f8faf9] transition-colors cursor-pointer flex gap-3 items-start last:border-0",
+                            !n.isRead && "bg-[#f8faf9]"
+                          )}
+                        >
+                          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5", bg, color)}>
+                            <Icon size={14} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#0f1d17] truncate">{n.title}</p>
+                            <p className="text-[11px] text-[#5a6e63] mt-0.5 line-clamp-2">{n.message}</p>
+                            <p className="text-[9px] font-bold text-[#5a6e63]/60 mt-1 uppercase">{formatTime(n.createdAt)}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                
+                <div className="p-2 border-t border-[#e2ebe6] bg-[#f8faf9] text-center">
+                  <button 
+                    onClick={() => { setIsNotifOpen(false); router.push(role === "admin" ? "/admin/notifications" : "/student/notifications"); }}
+                    className="text-xs font-bold text-[#227736] hover:underline"
+                  >
+                    View all notifications
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* 2. PROFILE DROPDOWN */}
+        <div className="relative" ref={profileRef}>
+          <button
+            onClick={() => setIsProfileOpen(!isProfileOpen)}
+            className={cn(
+              "flex items-center gap-2.5 pl-2 pr-1 py-1 rounded-xl border transition-all cursor-pointer group",
+              isProfileOpen ? "bg-[#f8faf9] border-[#e2ebe6]" : "border-transparent hover:bg-[#f8faf9] hover:border-[#e2ebe6]"
+            )}
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#227736] to-[#28a745] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+              {initials}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="hidden md:block text-left min-w-0 pr-1">
+              <p className="text-xs font-black text-[#0f1d17] truncate max-w-[100px] leading-tight">
+                {user?.name || "Guest"}
+              </p>
+            </div>
+            <ChevronDown size={14} className={cn("hidden md:block text-[#5a6e63] group-hover:text-[#227736] transition-all duration-200", isProfileOpen && "rotate-180")} />
+          </button>
+
+          <AnimatePresence>
+            {isProfileOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                transition={{ duration: 0.15 }}
+                className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-[#e2ebe6] shadow-xl shadow-[#0f1d17]/10 overflow-hidden z-50"
+              >
+                <div className="p-3 border-b border-[#e2ebe6] bg-[#f8faf9]">
+                  <p className="text-sm font-bold text-[#0f1d17] truncate">{user?.name}</p>
+                  <p className="text-[10px] text-[#5a6e63] truncate">{user?.email}</p>
+                  <span className="inline-block mt-1.5 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#eaf6ee] text-[#227736]">
+                    {role}
+                  </span>
+                </div>
+                <div className="p-1.5 space-y-0.5">
+                  <button
+                    onClick={() => { 
+                      setIsProfileOpen(false); 
+                      router.push(role === "admin" ? "/admin/profile" : "/student/profile"); 
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#0f1d17] rounded-lg hover:bg-[#eaf6ee] hover:text-[#227736] transition-colors"
+                  >
+                    <UserIcon size={15} /> My Profile
+                  </button>
+                  <button
+                    onClick={() => { 
+                      setIsProfileOpen(false); 
+                      router.push(role === "admin" ? "/admin/settings" : "/student/settings"); 
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#0f1d17] rounded-lg hover:bg-[#eaf6ee] hover:text-[#227736] transition-colors"
+                  >
+                    <Settings size={15} /> Settings
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Divider */}
+        <div className="w-px h-6 bg-[#e2ebe6] mx-0.5 hidden sm:block" />
+
+        {/* 3. LOGOUT BUTTON */}
+        <button
+          onClick={handleLogout}
+          className="w-9 h-9 rounded-xl border border-[#e2ebe6] flex items-center justify-center text-[#dc3545] hover:bg-[#fdeaea] hover:border-[#f5c2c7] transition-all group shrink-0"
+          aria-label="Logout"
+          title="Logout"
+        >
+          <LogOut size={16} className="group-hover:translate-x-0.5 transition-transform" />
+        </button>
+
+      </div>
     </header>
   );
 }

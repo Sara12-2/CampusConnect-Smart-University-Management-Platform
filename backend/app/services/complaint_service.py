@@ -1,5 +1,4 @@
 import json
-from datetime import datetime, timezone
 from typing import Any
 
 from app.models.complaint import Complaint
@@ -18,6 +17,15 @@ def _to_dict(data):
     if hasattr(data, "dict"):
         return data.dict()
     raise TypeError("Complaint data must be a dict or Pydantic model")
+
+
+VALID_STATUSES = {
+    "submitted",
+    "assigned",
+    "in-progress",
+    "resolved",
+    "rejected",  # ✅ ADDED
+}
 
 
 def _serialize(complaint: Complaint) -> dict:
@@ -40,6 +48,7 @@ def _serialize(complaint: Complaint) -> dict:
         "title": complaint.title,
         "description": complaint.description,
         "category": complaint.category,
+        "location": complaint.location,  # ✅ ADDED
         "images": images,
         "status": complaint.status,
         "studentId": complaint.user_id,
@@ -100,7 +109,7 @@ def get_complaint(db: Any, complaint_id: int):
 def create_complaint(db: Any, data, user: dict):
     """
     Create a complaint.
-    
+
     Router passes:
         - data: ComplaintCreate (Pydantic model)
         - user: current user dict (from auth)
@@ -115,6 +124,7 @@ def create_complaint(db: Any, data, user: dict):
         title=data["title"],
         description=data["description"],
         category=data["category"],
+        location=data.get("location"),  # ✅ ADDED
         status="submitted",
         user_id=int(user["id"]),
         images=images_json,
@@ -147,8 +157,11 @@ def update_complaint(db: Any, complaint_id: int, data):
         elif key == "images":
             complaint.images = json.dumps(value) if value else None
         elif key == "status":
-            if value in ("submitted", "assigned", "in-progress", "resolved"):
+            # ✅ "rejected" now allowed
+            if value in VALID_STATUSES:
                 complaint.status = value
+        elif key == "location":  # ✅ ADDED
+            complaint.location = value
         elif key in ("title", "description", "category"):
             setattr(complaint, key, value)
         # Skip unknown keys (id, createdAt, updatedAt, studentId)

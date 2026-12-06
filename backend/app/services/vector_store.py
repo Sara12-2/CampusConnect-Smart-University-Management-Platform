@@ -15,75 +15,53 @@ logger = logging.getLogger(__name__)
 
 COLLECTION_NAME = "campusconnect_knowledge"
 
+# Try to import chromadb
+try:
+    import chromadb
+    from chromadb.config import Settings as ChromaSettings
+    _CHROMA_AVAILABLE = True
+except ImportError:
+    _CHROMA_AVAILABLE = False
+    logger.warning("chromadb not installed — vector store will be disabled")
 
-def get_vector_store_path() -> Path:
-    """Return absolute path to vector_store directory."""
-    raw_path = getattr(settings, "chroma_dir", "vector_store")
-    p = Path(raw_path)
-    if not p.is_absolute():
-        # Relative to backend root
-        backend_root = Path(__file__).resolve().parents[2]
-        p = backend_root / raw_path
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
-_chroma_client = None
+_client = None
+_collection = None
 
 
-def get_chroma_client():
-    """Returns singleton PersistentClient for ChromaDB."""
-    global _chroma_client
-    if _chroma_client is not None:
-        return _chroma_client
-
+def _get_client():
+    """Lazy-initialize ChromaDB persistent client."""
+    global _client
+    if _client is not None:
+        return _client
+    if not _CHROMA_AVAILABLE:
+        return None
     try:
-        import chromadb  # type: ignore
-        store_path = str(get_vector_store_path())
-        _chroma_client = chromadb.PersistentClient(path=store_path)
-        return _chroma_client
-    except ImportError:
-
-        logger.error("chromadb is not installed. Run 'pip install chromadb'.")
-        return None
+        chroma_dir = getattr(settings, "chroma_dir", "vector_store")
+        Path(chroma_dir).mkdir(parents=True, exist_ok=True)
+        _client = chromadb.PersistentClient(path=chroma_dir)
+        return _client
     except Exception as exc:
-        logger.error(f"Failed to initialize ChromaDB PersistentClient: {exc}")
+        logger.error(f"Failed to initialize ChromaDB: {exc}")
         return None
 
 
-def get_collection(name: str = COLLECTION_NAME):
-    """Retrieve or create the specified ChromaDB collection."""
-    client = get_chroma_client()
+def _get_collection():
+    """Lazy-initialize or create collection."""
+    global _collection
+    if _collection is not None:
+        return _collection
+    client = _get_client()
     if client is None:
         return None
     try:
-        return client.get_or_create_collection(
-            name=name,
+        _collection = client.get_or_create_collection(
+            name=COLLECTION_NAME,
             metadata={"hnsw:space": "cosine"},
         )
+        return _collection
     except Exception as exc:
-        logger.error(f"Failed to get/create ChromaDB collection '{name}': {exc}")
+        logger.error(f"Failed to get/create collection: {exc}")
         return None
-
-
-def clear_collection(name: str = COLLECTION_NAME) -> bool:
-    """Deletes and recreates the collection to reset knowledge index."""
-    client = get_chroma_client()
-    if client is None:
-        return False
-    try:
-        try:
-            client.delete_collection(name=name)
-        except Exception:
-            pass
-        client.get_or_create_collection(
-            name=name,
-            metadata={"hnsw:space": "cosine"},
-        )
-        return True
-    except Exception as exc:
-        logger.error(f"Failed to reset collection '{name}': {exc}")
-        return False
 
 
 def add_documents(
@@ -91,51 +69,36 @@ def add_documents(
     metadatas: List[Dict[str, Any]],
     ids: List[str],
     embeddings: Optional[List[List[float]]] = None,
-    name: str = COLLECTION_NAME,
 ) -> bool:
-    """Add documents with metadata and optional precomputed embeddings to ChromaDB."""
-    coll = get_collection(name)
-    if coll is None:
+    """Add documents to ChromaDB collection."""
+    collection = _get_collection()
+    if collection is None:
+        logger.warning("ChromaDB unavailable — documents not stored")
         return False
-
-    if not documents:
-        return True
-
     try:
-        kwargs = {
-            "documents": documents,
-            "metadatas": metadatas,
-            "ids": ids,
-        }
-        if embeddings is not None and len(embeddings) == len(documents):
-            kwargs["embeddings"] = embeddings
-
-        coll.upsert(**kwargs)
+        collection.add(
+            documents=documents,
+            metadatas=metadatas,
+            ids=ids,
+            embeddings=embeddings,
+        )
         return True
     except Exception as exc:
-        logger.error(f"Error upserting documents into ChromaDB: {exc}")
+        logger.error(f"Failed to add documents: {exc}")
         return False
 
 
 def query_similar(
-    query_text: Optional[str] = None,
     query_embedding: Optional[List[float]] = None,
+    query_text: Optional[str] = None,
     n_results: int = 3,
-    name: str = COLLECTION_NAME,
 ) -> List[Dict[str, Any]]:
-    """Query ChromaDB for similar knowledge documents."""
-    coll = get_collection(name)
-    if coll is None:
+    """Query similar documents by embedding or text."""
+    collection = _get_collection()
+    if collection is None:
         return []
-
-    count = get_document_count(name)
-    if count == 0:
-        return []
-
-    limit = min(n_results, count)
-
     try:
-        kwargs: Dict[str, Any] = {"n_results": limit}
+        kwargs: Dict[str, Any] = {"n_results": n_results}
         if query_embedding is not None:
             kwargs["query_embeddings"] = [query_embedding]
         elif query_text is not None:
@@ -143,37 +106,50 @@ def query_similar(
         else:
             return []
 
-        results = coll.query(**kwargs)
-        records = []
-        if results and "documents" in results and results["documents"]:
-            docs = results["documents"][0]
-            metas = results.get("metadatas", [[]])[0] if results.get("metadatas") else []
-            dists = results.get("distances", [[]])[0] if results.get("distances") else []
-            ids = results.get("ids", [[]])[0] if results.get("ids") else []
-
-            for i, doc in enumerate(docs):
-                meta = metas[i] if i < len(metas) else {}
-                dist = dists[i] if i < len(dists) else 1.0
-                doc_id = ids[i] if i < len(ids) else f"doc_{i}"
-                records.append({
+        results = collection.query(**kwargs)
+        out: List[Dict[str, Any]] = []
+        if results and results.get("ids") and results["ids"][0]:
+            for i, doc_id in enumerate(results["ids"][0]):
+                out.append({
                     "id": doc_id,
-                    "document": doc,
-                    "metadata": meta,
-                    "distance": dist,
+                    "document": results["documents"][0][i] if results.get("documents") else "",
+                    "metadata": results["metadatas"][0][i] if results.get("metadatas") else {},
+                    "distance": results["distances"][0][i] if results.get("distances") else 1.0,
                 })
-        return records
+        return out
     except Exception as exc:
-        logger.error(f"Error querying ChromaDB: {exc}")
+        logger.error(f"Query failed: {exc}")
         return []
 
 
-def get_document_count(name: str = COLLECTION_NAME) -> int:
-    """Return the total number of documents in the collection."""
-    coll = get_collection(name)
-    if coll is None:
+def get_document_count() -> int:
+    """Get total document count in collection."""
+    collection = _get_collection()
+    if collection is None:
         return 0
     try:
-        return coll.count()
+        return collection.count()
     except Exception as exc:
-        logger.error(f"Failed to get collection count: {exc}")
+        logger.error(f"Count failed: {exc}")
         return 0
+
+
+def clear_collection() -> bool:
+    """Delete all documents from collection."""
+    global _collection
+    client = _get_client()
+    if client is None:
+        return False
+    try:
+        client.delete_collection(name=COLLECTION_NAME)
+        _collection = None  # Reset lazy cache
+        return True
+    except Exception as exc:
+        logger.error(f"Clear failed: {exc}")
+        return False
+
+
+def get_vector_store_path() -> Path:
+    """Get the vector store directory path."""
+    chroma_dir = getattr(settings, "chroma_dir", "vector_store")
+    return Path(chroma_dir).resolve()

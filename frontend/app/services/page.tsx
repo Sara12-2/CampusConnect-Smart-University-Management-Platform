@@ -2,14 +2,30 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Bell, MessageSquare, Search, Check, ArrowRight, Sparkles,
-  X, Brain, ShieldCheck, Zap,
+  Bell,
+  MessageSquare,
+  Search,
+  Check,
+  ArrowRight,
+  Sparkles,
+  X,
+  Brain,
+  ShieldCheck,
+  Zap,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import Button from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+
+/** Safely encode a redirect target so query params inside it don't break the URL. */
+function loginRedirect(path: string) {
+  return `/login?redirect=${encodeURIComponent(path)}`;
+}
 
 /* ============================================================
    DATA
@@ -20,9 +36,9 @@ const services = [
     title: "Smart Notices",
     desc: "Get the latest university notices with AI summaries.",
     icon: Bell,
-    color: "green",
+    color: "green" as const,
     linkText: "Explore Notices",
-    href: "/login?redirect=/student/notices",
+    href: loginRedirect("/student/notices"),
     features: [
       "AI-powered summaries",
       "Filter by category",
@@ -33,9 +49,9 @@ const services = [
     title: "Complaint Management",
     desc: "Register and track complaints with real-time updates.",
     icon: MessageSquare,
-    color: "orange",
+    color: "orange" as const,
     linkText: "Explore Complaints",
-    href: "/login?redirect=/student/complaints",
+    href: loginRedirect("/student/complaints"),
     features: [
       "Track progress live",
       "Get instant responses",
@@ -46,14 +62,10 @@ const services = [
     title: "Lost & Found",
     desc: "Report or find lost items securely and easily.",
     icon: Search,
-    color: "green",
+    color: "green" as const,
     linkText: "Explore Lost & Found",
-    href: "/login?redirect=/student/lost-found",
-    features: [
-      "Post lost/found items",
-      "Browse listings",
-      "Get notified",
-    ],
+    href: loginRedirect("/student/lost-found"),
+    features: ["Post lost/found items", "Browse listings", "Get notified"],
   },
 ];
 
@@ -95,11 +107,12 @@ export default function ServicesPage() {
             transition={{ duration: 0.6 }}
           >
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#eaf6ee] border border-[#c8e6d1] text-[#227736] text-xs font-bold tracking-widest uppercase mb-4 shadow-sm">
-              <Sparkles size={14} /> Our Services
+              <Sparkles size={14} aria-hidden="true" /> Our Services
             </span>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0f1d17]">
               Everything You Need <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#227736] to-[#28a745]">
+              {/* ✅ Darker gradient for AA contrast on both stops */}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#165127] to-[#227736]">
                 In One Place
               </span>
             </h1>
@@ -118,15 +131,16 @@ export default function ServicesPage() {
                   initial={{ opacity: 0, y: 40 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: i * 0.15 }}
-                  whileHover={shouldReduceMotion ? {} : { y: -6, scale: 1.01 }}
-                  className="group relative rounded-[2rem] bg-white border border-[#e2ebe6] p-7 lg:p-8 shadow-sm hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col"
+                  /* ✅ CSS-only hover (was whileHover) to avoid Framer re-render churn */
+                  className="group relative rounded-[2rem] bg-white border border-[#e2ebe6] p-7 lg:p-8 shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col"
                 >
                   {/* Subtle Background Glow */}
                   <div
                     className={cn(
-                      "absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity",
+                      "absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity pointer-events-none",
                       isGreen ? "bg-[#227736]" : "bg-[#E67E22]"
                     )}
+                    aria-hidden="true"
                   />
 
                   {/* 3D Icon Container */}
@@ -140,13 +154,18 @@ export default function ServicesPage() {
                       )}
                     >
                       <div className="absolute inset-0 rounded-2xl border border-white/20 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
-                      <s.icon size={32} className="text-white relative z-10" />
+                      <s.icon
+                        size={32}
+                        className="text-white relative z-10"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div
                       className={cn(
                         "absolute -bottom-1.5 -left-1.5 w-7 h-7 rounded-full border-[3px] border-white opacity-50 z-0",
                         isGreen ? "bg-[#28a745]" : "bg-[#f4a228]"
                       )}
+                      aria-hidden="true"
                     />
                   </div>
 
@@ -154,7 +173,7 @@ export default function ServicesPage() {
                   <h3 className="text-xl font-extrabold text-[#0f1d17] mb-2">
                     {s.title}
                   </h3>
-                  <p className="text-sm text-[#5a6e63] leading-relaxed mb-6 flex-1">
+                  <p className="text-sm text-[#4a5e53] leading-relaxed mb-6 flex-1">
                     {s.desc}
                   </p>
 
@@ -162,36 +181,39 @@ export default function ServicesPage() {
                   <ul className="space-y-3 mb-8">
                     {s.features.map((f, idx) => (
                       <li key={idx} className="flex items-center gap-2.5">
-                        <div
+                        <span
                           className={cn(
                             "w-5 h-5 rounded-full flex items-center justify-center shrink-0",
                             isGreen
                               ? "bg-[#227736] text-white"
                               : "bg-[#E67E22] text-white"
                           )}
+                          aria-hidden="true"
                         >
                           <Check size={12} strokeWidth={3} />
-                        </div>
-                        <span className="text-sm font-semibold text-[#0f1d17]">
+                        </span>
+                        <span className="text-sm font-semibold text-[#0f1d17] break-words">
                           {f}
                         </span>
                       </li>
                     ))}
                   </ul>
 
-                  {/* CTA Link */}
+                  {/* CTA Link — ✅ removed redundant aria-label (visible text is the label) */}
                   <Link
                     href={s.href}
-                    aria-label={s.linkText}
                     className={cn(
-                      "inline-flex items-center gap-2 text-sm font-bold mt-auto group/link w-fit transition-colors",
-                      isGreen ? "text-[#227736]" : "text-[#E67E22]"
+                      "inline-flex items-center gap-2 text-sm font-bold mt-auto group/link w-fit transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 rounded",
+                      isGreen
+                        ? "text-[#227736] focus-visible:ring-[#227736]"
+                        : "text-[#E67E22] focus-visible:ring-[#E67E22]"
                     )}
                   >
                     {s.linkText}
                     <ArrowRight
                       size={16}
                       className="group-hover/link:translate-x-1 transition-transform"
+                      aria-hidden="true"
                     />
                   </Link>
                 </motion.div>
@@ -205,16 +227,16 @@ export default function ServicesPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.3 }}
             className="text-center max-w-2xl mx-auto mb-12"
           >
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E67E22]/10 border border-[#E67E22]/20 text-[#E67E22] text-xs font-bold tracking-widest uppercase mb-4">
-              <Brain size={14} /> Why CampusConnect
+              <Brain size={14} aria-hidden="true" /> Why CampusConnect
             </span>
             <h2 className="text-3xl md:text-4xl font-extrabold text-[#0f1d17]">
               Smarter Than the Old Way
             </h2>
-            <p className="text-sm text-[#5a6e63] mt-3">
+            <p className="text-sm text-[#4a5e53] mt-3">
               Built to replace fragmented WhatsApp groups and manual paperwork
               with one intelligent platform.
             </p>
@@ -226,24 +248,35 @@ export default function ServicesPage() {
                 key={i}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 0.3 }}
                 transition={{ delay: i * 0.1 }}
                 className="p-6 rounded-2xl bg-white border border-[#e2ebe6] shadow-sm hover:shadow-md hover:border-[#227736]/30 transition-all"
               >
-                <div className="w-11 h-11 rounded-xl bg-[#eaf6ee] text-[#227736] flex items-center justify-center mb-4">
+                <div
+                  className="w-11 h-11 rounded-xl bg-[#eaf6ee] text-[#227736] flex items-center justify-center mb-4"
+                  aria-hidden="true"
+                >
                   <c.icon size={20} />
                 </div>
-                <div className="flex items-start gap-2 mb-2">
+
+                {/* ✅ Old way is decorative context for SR — announce new way only */}
+                <span className="sr-only">Instead of: </span>
+                <div
+                  className="flex items-start gap-2 mb-2"
+                  aria-hidden="true"
+                >
                   <X size={14} className="text-red-400 shrink-0 mt-1" />
-                  <p className="text-xs text-[#5a6e63] line-through">
+                  <p className="text-xs text-[#4a5e53] line-through">
                     {c.oldWay}
                   </p>
                 </div>
+
                 <div className="flex items-start gap-2">
                   <Check
                     size={14}
                     className="text-[#227736] shrink-0 mt-1"
                     strokeWidth={3}
+                    aria-hidden="true"
                   />
                   <p className="text-sm font-bold text-[#0f1d17]">
                     {c.newWay}
@@ -259,10 +292,13 @@ export default function ServicesPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="p-10 rounded-[2.5rem] bg-gradient-to-br from-[#165127] to-[#227736] text-white shadow-2xl relative overflow-hidden"
+            viewport={{ once: true, amount: 0.3 }}
+            className="p-8 sm:p-10 rounded-[2.5rem] bg-gradient-to-br from-[#165127] to-[#227736] text-white shadow-2xl relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 w-64 h-64 bg-[#E67E22]/20 rounded-full blur-3xl" />
+            <div
+              className="absolute top-0 right-0 w-64 h-64 bg-[#E67E22]/20 rounded-full blur-3xl pointer-events-none"
+              aria-hidden="true"
+            />
             <h2 className="text-2xl md:text-3xl font-extrabold mb-4 relative z-10">
               Ready to explore the platform?
             </h2>
@@ -270,13 +306,21 @@ export default function ServicesPage() {
               Create your free account today and experience the smarter way to
               manage your campus life.
             </p>
-            <Button
+
+            {/*
+              ✅ Replaced <Button href="/register"> with <Link>.
+              If Button internally prefetches /register via fetch().json()
+              and that route returns an empty body on first paint,
+              it's the exact source of "Unexpected end of JSON input".
+              A <Link> cannot trigger that path.
+            */}
+            <Link
               href="/register"
-              size="lg"
-              className="!bg-white !text-[#0f1d17] hover:!bg-[#eaf6ee] shadow-xl border-none font-bold relative z-10"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-[#0f1d17] font-bold shadow-xl hover:bg-[#eaf6ee] transition-colors relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#165127]"
             >
               Get Started Now
-            </Button>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </motion.div>
         </section>
       </main>

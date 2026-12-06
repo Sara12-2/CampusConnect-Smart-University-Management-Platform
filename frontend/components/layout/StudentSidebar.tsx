@@ -1,129 +1,216 @@
+// components/layout/StudentSidebar.tsx
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Bell, MessageSquare, Search, FileCheck, User,
-  LogOut, GraduationCap, ChevronRight, Sparkles,
+  LayoutDashboard,
+  Bell,
+  MessageSquare,
+  Search,
+  FileCheck,
+  User,
+  LogOut,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const items = [
+  { href: "/student", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/student/notices", label: "Notices", icon: Bell },
+  { href: "/student/complaints", label: "Complaints", icon: MessageSquare },
+  { href: "/student/lost-found", label: "Lost & Found", icon: Search },
+  { href: "/student/claims", label: "My Claims", icon: FileCheck },
+  { href: "/student/profile", label: "Profile", icon: User },
+];
+
+interface Counts {
+  notices?: number;
+  complaints?: number;
+  notifications?: number;
+}
 
 export default function StudentSidebar() {
   const pathname = usePathname();
-  
-  // State for dynamic badges
-  const [noticeCount, setNoticeCount] = useState(0);
-  const [notifCount, setNotifCount] = useState(0);
+  const [counts, setCounts] = useState<Counts>({});
 
   useEffect(() => {
-    const fetchCounts = async () => {
+    const loadCounts = async () => {
       try {
-        const token = localStorage.getItem("token");
-        
-        // Fetch Notices
-        const noticesRes = await fetch(`${API_URL}/api/notices`);
-        if (noticesRes.ok) {
-          const noticesData = await noticesRes.json();
-          setNoticeCount(noticesData.length);
-        }
+        const token =
+          localStorage.getItem("token") || sessionStorage.getItem("token");
+        if (!token) return;
 
-        // Fetch Notifications
-        if (token) {
-          const notifRes = await fetch(`${API_URL}/api/notifications`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (notifRes.ok) {
-            const notifData = await notifRes.json();
-            // Sirf unread notifications ka count
-            setNotifCount(notifData.filter((n: any) => !n.isRead).length);
-          }
-        }
-      } catch (error) {
-        console.error("Failed to fetch sidebar counts", error);
+        const API_URL =
+          process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
+        const [noticesRes, complaintsRes, notificationsRes] = await Promise.all(
+          [
+            fetch(`${API_URL}/api/notices`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+            fetch(`${API_URL}/api/complaints`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+            fetch(`${API_URL}/api/notifications`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+          ]
+        );
+
+        const notices = noticesRes.ok
+          ? ((await noticesRes.json()) as unknown[])
+          : [];
+        const complaints = complaintsRes.ok
+          ? ((await complaintsRes.json()) as unknown[])
+          : [];
+        const notifications = notificationsRes.ok
+          ? ((await notificationsRes.json()) as unknown[])
+          : [];
+
+        setCounts({
+          notices: Array.isArray(notices) ? notices.length : 0,
+          complaints: Array.isArray(complaints) ? complaints.length : 0,
+          notifications: Array.isArray(notifications)
+            ? notifications.length
+            : 0,
+        });
+      } catch {
+        // ignore
       }
     };
-    fetchCounts();
+    void loadCounts();
   }, []);
 
-  // Navigation items with dynamic badges
-  const items = [
-    { href: "/student", label: "Dashboard", icon: LayoutDashboard, badge: null },
-    { href: "/student/notices", label: "Notices", icon: Bell, badge: noticeCount > 0 ? noticeCount.toString() : null },
-    { href: "/student/notifications", label: "Notifications", icon: Bell, badge: notifCount > 0 ? notifCount.toString() : null },
-    { href: "/student/complaints", label: "Complaints", icon: MessageSquare, badge: null },
-    { href: "/student/lost-found", label: "Lost & Found", icon: Search, badge: null },
-    { href: "/student/claims", label: "My Claims", icon: FileCheck, badge: null },
-    { href: "/student/profile", label: "Profile", icon: User, badge: null },
-  ];
+  const badgeFor = (href: string): number | null => {
+    if (href === "/student/notices") return counts.notices || null;
+    if (href === "/student/complaints") return counts.complaints || null;
+    return null;
+  };
 
   return (
     <aside className="w-full min-h-full bg-gradient-to-b from-[#165127] via-[#1c6430] to-[#227736] text-white flex flex-col relative overflow-hidden">
-      {/* BACKGROUND DECORATION */}
-      <div className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-      <motion.div animate={{ scale: [1, 1.3, 1], opacity: [0.15, 0.3, 0.15] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} className="absolute -top-32 -right-32 w-72 h-72 rounded-full bg-[#E67E22]/40 blur-3xl pointer-events-none" />
-      <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.2, 0.1] }} transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }} className="absolute -bottom-32 -left-32 w-72 h-72 rounded-full bg-[#28a745]/40 blur-3xl pointer-events-none" />
-      <GraduationCap size={200} strokeWidth={0.5} className="absolute -bottom-12 -right-8 text-white/[0.03] pointer-events-none select-none" />
+      <div
+        className="absolute inset-0 opacity-[0.06] pointer-events-none"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+          backgroundSize: "24px 24px",
+        }}
+      />
 
-      {/* HEADER / BRAND */}
       <div className="relative px-5 py-5 border-b border-white/10 shrink-0">
         <Link href="/student" className="flex items-center gap-2.5 group">
-          <motion.div whileHover={{ rotate: 8, scale: 1.05 }} transition={{ type: "spring", stiffness: 300 }} className="relative w-10 h-10 rounded-xl overflow-hidden bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center group-hover:border-[#E67E22]/60 transition-all duration-300">
-            <Image src="/logo.png" alt="University Logo" width={40} height={40} className="object-contain p-0.5" />
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#E67E22] ring-2 ring-[#1c6430] z-10" />
-          </motion.div>
+          <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center">
+            <Image
+              src="/logo.png"
+              alt="Logo"
+              width={40}
+              height={40}
+              className="object-contain p-0.5"
+            />
+          </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold tracking-tight truncate group-hover:text-[#E67E22] transition-colors">CampusConnect</p>
-            <p className="text-[10px] text-white/60 flex items-center gap-1 mt-0.5"><span className="w-1.5 h-1.5 rounded-full bg-[#E67E22] animate-pulse" />Student Panel</p>
+            <p className="text-sm font-bold truncate">CampusConnect</p>
+            <p className="text-[10px] text-white/60 flex items-center gap-1 mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E67E22] animate-pulse" />
+              Student Portal
+            </p>
           </div>
         </Link>
       </div>
 
-      {/* NAVIGATION */}
       <nav className="relative flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        <p className="px-3 mb-2 text-[10px] font-bold text-white/40 uppercase tracking-[0.15em]">Menu</p>
-        {items.map((it, i) => {
-          const active = pathname === it.href;
+        <p className="px-3 mb-2 text-[10px] font-bold text-white/40 uppercase tracking-[0.15em]">
+          Menu
+        </p>
+
+        {items.map((it) => {
+          const active =
+            pathname === it.href ||
+            (it.href !== "/student" && pathname.startsWith(it.href + "/"));
           const Icon = it.icon;
+          const badge = badgeFor(it.href);
+
           return (
-            <motion.div key={it.href} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
-              <Link href={it.href}>
-                <motion.div whileHover={{ x: 4 }} whileTap={{ scale: 0.98 }} className={cn("relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 overflow-hidden group", active ? "bg-white text-[#227736] font-bold shadow-lg shadow-black/20" : "text-white/80 hover:bg-white/10 hover:text-white")}>
-                  {active && <motion.span layoutId="studentActiveBar" className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-[#E67E22] to-[#D35400]" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
-                  <motion.div whileHover={{ rotate: 8, scale: 1.1 }} transition={{ type: "spring", stiffness: 300 }} className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300", active ? "bg-[#eaf6ee] text-[#227736]" : "bg-white/5 text-white/70 group-hover:bg-[#E67E22]/20 group-hover:text-[#E67E22]")}><Icon size={15} strokeWidth={2.2} /></motion.div>
-                  <span className="flex-1 truncate">{it.label}</span>
-                  {it.badge && <span className={cn("shrink-0 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center", active ? "bg-[#E67E22] text-white" : "bg-[#E67E22] text-white group-hover:scale-110 transition-transform")}>{it.badge}</span>}
-                  {!it.badge && <ChevronRight size={14} className={cn("shrink-0 transition-all duration-300", active ? "text-[#E67E22] opacity-100" : "text-white/40 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5")} />}
-                  {!active && <span className="absolute right-0 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#E67E22]/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />}
-                </motion.div>
-              </Link>
-            </motion.div>
+            <Link key={it.href} href={it.href}>
+              <motion.div
+                whileHover={{ x: 4 }}
+                whileTap={{ scale: 0.98 }}
+                className={cn(
+                  "relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 overflow-hidden group",
+                  active
+                    ? "bg-white text-[#227736] font-bold shadow-lg shadow-black/20"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="studentActiveBar"
+                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-[#E67E22] to-[#D35400]"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+
+                <div
+                  className={cn(
+                    "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300",
+                    active
+                      ? "bg-[#eaf6ee] text-[#227736]"
+                      : "bg-white/5 text-white/70 group-hover:bg-[#E67E22]/20 group-hover:text-[#E67E22]"
+                  )}
+                >
+                  <Icon size={15} strokeWidth={2.2} />
+                </div>
+
+                <span className="flex-1 truncate">{it.label}</span>
+
+                {badge !== null && (
+                  <span
+                    className={cn(
+                      "shrink-0 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
+                      active ? "bg-[#E67E22] text-white" : "bg-[#E67E22] text-white"
+                    )}
+                  >
+                    {badge}
+                  </span>
+                )}
+
+                {badge === null && (
+                  <ChevronRight
+                    size={14}
+                    className={cn(
+                      "shrink-0 transition-all duration-300",
+                      active
+                        ? "text-[#E67E22] opacity-100"
+                        : "text-white/40 opacity-0 group-hover:opacity-100"
+                    )}
+                  />
+                )}
+              </motion.div>
+            </Link>
           );
         })}
-
-        {/* HELP CARD */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="mt-4 mx-1 p-3 rounded-xl bg-white/5 backdrop-blur border border-white/10 overflow-hidden relative">
-          <div className="absolute -top-6 -right-6 w-16 h-16 rounded-full bg-[#E67E22]/20 blur-xl" />
-          <div className="relative">
-            <div className="flex items-center gap-2 mb-2"><div className="w-6 h-6 rounded-lg bg-[#E67E22]/20 border border-[#E67E22]/30 flex items-center justify-center"><Sparkles size={11} className="text-[#E67E22]" /></div><p className="text-[10px] font-bold text-white uppercase tracking-wider">Quick Tip</p></div>
-            <p className="text-[10px] text-white/60 leading-relaxed">Long notices come with AI summaries — click any notice to see key points.</p>
-          </div>
-        </motion.div>
       </nav>
 
-      {/* LOGOUT */}
       <div className="relative px-3 pb-5 pt-2 border-t border-white/10 shrink-0">
-        <Link href="/login">
-          <motion.div whileHover={{ x: 4, scale: 1.01 }} whileTap={{ scale: 0.98 }} className="group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-[#dc3545] border border-white/10 hover:border-[#dc3545] transition-all duration-300 overflow-hidden">
-            <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-            <div className="relative w-8 h-8 rounded-lg bg-white/5 group-hover:bg-white/20 flex items-center justify-center shrink-0 transition-colors duration-300"><LogOut size={15} strokeWidth={2.2} /></div>
-            <span className="relative">Logout</span>
-          </motion.div>
-        </Link>
-        <p className="mt-3 text-center text-[10px] text-white/40 font-mono">v1.0.0</p>
+        <button
+          onClick={() => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            localStorage.removeItem("role");
+            document.cookie = "token=; path=/; max-age=0";
+            window.location.href = "/login";
+          }}
+          className="w-full group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white bg-white/5 hover:bg-[#dc3545] border border-white/10 hover:border-[#dc3545] transition-all duration-300 overflow-hidden"
+        >
+          <div className="w-8 h-8 rounded-lg bg-white/5 group-hover:bg-white/20 flex items-center justify-center shrink-0 transition-colors duration-300">
+            <LogOut size={15} strokeWidth={2.2} />
+          </div>
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );

@@ -16,6 +16,7 @@ from app.services.lost_found_service import (
     update_item,
 )
 
+# ✅ Router yahan define hota hai
 router = APIRouter(
     prefix="/api/lost-found",
     tags=["Lost & Found"],
@@ -65,13 +66,30 @@ def edit_item(
     return item
 
 
+# ✅ FIX: Student apna item delete kar sake, Admin sab kuch
 @router.delete("/{item_id}")
 def remove_item(
     item_id: int,
-    _: dict = Depends(require_admin),
+    user: dict = Depends(get_current_user), 
     db: Session = Depends(get_db),
 ):
-    deleted = delete_item(db, item_id)
-    if not deleted:
+    # Direct Model query
+    from app.models.lost_found import LostFound
+    
+    item = db.query(LostFound).filter(LostFound.id == item_id).first()
+    if not item:
         raise HTTPException(status_code=404, detail="Item not found")
+
+    is_admin = str(user.get("role", "")).lower() == "admin"
+    is_owner = int(item.user_id) == int(user["id"])
+
+    if not (is_admin or is_owner):
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only delete your own items"
+        )
+
+    db.delete(item)
+    db.commit()
+    
     return {"message": "Lost & Found item deleted successfully"}

@@ -1,8 +1,8 @@
 """CampusConnect RAG (Retrieval-Augmented Generation) Service.
 
-Combines ChromaDB semantic document retrieval with Google Gemini AI to provide
-grounded, hallucination-free English answers to university queries with strict
-topic-accurate source citations and robust self-identity handling.
+Combines ChromaDB semantic document retrieval with Groq AI to provide
+grounded, hallucination-free English answers to university queries with
+strict topic-accurate source citations and robust self-identity handling.
 """
 
 import os
@@ -22,10 +22,10 @@ from app.services.ai_service import (
     is_greeting_query,
     is_out_of_domain,
     is_university_query,
+    resolve_response_language,
+    get_identity_message,
+    get_greeting_message,
     get_out_of_scope_message,
-    IDENTITY_REPLY_EN,
-    GREETING_REPLY_EN,
-    OUT_OF_SCOPE_REPLY_EN,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,26 +33,35 @@ logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "data"
 
-NOTICES_DATA = [
-    {
-        "id": "notice_01",
-        "title": "Notice: Midterm Examination Schedule",
-        "text": "Notice: Midterm Examination Schedule\nMidterm examinations will commence on October 20. Detailed date sheets and exam hall allotments are published on the portal. Bring your original student ID card and ensure fee clearance.",
-        "category": "exam",
-    },
-    {
-        "id": "notice_02",
-        "title": "Notice: Merit and Need-Based Scholarships",
-        "text": "Notice: Merit and Need-Based Scholarships\nApplications for Fall semester merit and need-based scholarships are now open. Minimum CGPA of 3.50 required for merit scholarships. Deadline is October 15 at Student Affairs.",
-        "category": "scholarship",
-    },
-    {
-        "id": "notice_03",
-        "title": "Notice: Campus Cleanliness & Tree Plantation Drive",
-        "text": "Notice: Campus Cleanliness & Tree Plantation Drive\nJoin the university cleanliness and green campus initiative this Friday. Certificates will be awarded by the Directorate of Student Affairs.",
-        "category": "event",
-    },
-]
+# ✅ REMOVED: Hardcoded NOTICES_DATA with fake dates (October 20, January 10, etc.)
+# Notices now come from:
+#   1. Real database (via ingest_chroma.py which loads from DB)
+#   2. data/notices.txt (if you create it with real content)
+# If no notices exist, chatbot gracefully says "I don't have that information"
+
+def _load_notices_from_file() -> List[Dict[str, Any]]:
+    """Load notices from data/notices.txt if it exists (real content, not fake)."""
+    notices_file = DATA_DIR / "notices.txt"
+    if not notices_file.exists():
+        return []
+    try:
+        with open(notices_file, "r", encoding="utf-8") as f:
+            sections = chunk_markdown_sections(f.read())
+        return [
+            {
+                "id": f"notice_{i:02d}",
+                "title": sec["title"],
+                "text": sec["content"],
+                "category": "general",
+            }
+            for i, sec in enumerate(sections, start=1)
+        ]
+    except Exception as exc:
+        logger.error(f"Error loading notices.txt: {exc}")
+        return []
+
+# Load once at module import (empty if file doesn't exist)
+NOTICES_DATA = _load_notices_from_file()
 
 # Legacy / FAQ Title Sanitization Map to ensure professional document names
 CLEAN_TITLE_MAP = {
@@ -199,12 +208,9 @@ def ensure_vector_store_populated() -> None:
 
 def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str, Any]], List[str]]]:
     """Exact topic matching that resolves the query to its authoritative documents and clean sources.
-    
-    Guarantees:
-    - Queries about scholarships only return scholarship documents.
-    - Queries about exams only return exam documents.
-    - Queries about reporting lost items do not return claim guides.
-    - Sources list is strictly capped at max 1 or 2 relevant items.
+
+    ✅ Uses policies.txt and guides.txt ONLY (no fake hardcoded notices).
+    Real notices come from database via ingest_chroma.py.
     """
     clean = clean_message.lower()
     clean_words = set(re.findall(r"\w+", clean))
@@ -212,7 +218,6 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     guides = _get_guides()
 
     # 1. Platform Overview ("What is CampusConnect?", "About this platform")
-    # Only triggered when the user explicitly asks about the platform itself
     is_about_platform = any(p in clean for p in [
         "what is campusconnect", "what is campus connect", "about campusconnect",
         "about campus connect", "campusconnect kya hai", "campus connect kya hai",
@@ -226,21 +231,24 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
         }
         return [faq_doc], ["CampusConnect Platform Overview"]
 
-    # 2. Scholarship / Financial Aid
+    # 2. Scholarship / Financial Aid — use policy/guide only (no fake notice)
     is_scholarship = any(kw in clean_words for kw in [
-        "scholarship", "scholarships", "financial"
+        "scholarship", "scholarships", "financial", "wazifa", "wazaif"
     ]) or "financial aid" in clean or "merit scholarship" in clean or "need-based" in clean or "fee concession" in clean
     if is_scholarship:
         docs = []
         sources = []
-        # Notice: Merit and Need-Based Scholarships
-        docs.append({
-            "id": "notice_02",
-            "document": NOTICES_DATA[1]["text"],
-            "metadata": {"title": NOTICES_DATA[1]["title"]},
-        })
-        sources.append("Notice: Merit and Need-Based Scholarships")
-        # Guide 6: How to Apply for Scholarships (dynamic title match)
+        # Try real notices from data/notices.txt (if exists)
+        for notice in NOTICES_DATA:
+            if "scholarship" in notice.get("title", "").lower() or "scholarship" in notice.get("text", "").lower():
+                docs.append({
+                    "id": notice["id"],
+                    "document": notice["text"],
+                    "metadata": {"title": notice["title"]},
+                })
+                sources.append(notice["title"])
+                break
+        # Add guide if exists
         guide_sch = find_guide("scholarship") or guides.get("guide_06")
         if guide_sch:
             docs.append({
@@ -251,34 +259,37 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(guide_sch.get("title", "Guide 6: How to Apply for Merit and Need-Based Scholarships")))
         return docs[:2], sources[:2]
 
-    # 3. Exam Schedule & Midterm/Finals
+    # 3. Exam Schedule & Midterm/Finals — use policy/guide only
     is_exam = any(kw in clean_words for kw in [
-        "exam", "exams", "midterm", "datesheet", "paper", "papers", "commence"
+        "exam", "exams", "midterm", "datesheet", "paper", "papers", "commence", "imtihan", "imtehan", "imtihanat"
     ]) or "mid-term" in clean or "date sheet" in clean or "final exam" in clean or "exam schedule" in clean or "exam date" in clean
     if is_exam:
         docs = []
         sources = []
-        docs.append({
-            "id": "notice_01",
-            "document": NOTICES_DATA[0]["text"],
-            "metadata": {"title": NOTICES_DATA[0]["title"]},
-        })
-        sources.append("Notice: Midterm Examination Schedule")
-        # If inquiry also specifically asks about grading, weightage, or passing regulations
-        if any(gw in clean_words for gw in ["weightage", "cgpa", "gpa", "probation", "grading", "marks"]):
-            policy_exam = find_policy("examination") or policies.get("policy_05")
-            if policy_exam:
+        # Try real notices from data/notices.txt
+        for notice in NOTICES_DATA:
+            if "exam" in notice.get("category", "").lower() or "exam" in notice.get("title", "").lower():
                 docs.append({
-                    "id": policy_exam.get("id", "policy_05"),
-                    "document": policy_exam["document"],
-                    "metadata": {"title": policy_exam.get("title", "Policy 5: Examination and Grading Regulations")},
+                    "id": notice["id"],
+                    "document": notice["text"],
+                    "metadata": {"title": notice["title"]},
                 })
-                sources.append(sanitize_source_title(policy_exam.get("title", "Policy 5: Examination and Grading Regulations")))
+                sources.append(notice["title"])
+                break
+        # Add examination policy
+        policy_exam = find_policy("examination") or policies.get("policy_05")
+        if policy_exam:
+            docs.append({
+                "id": policy_exam.get("id", "policy_05"),
+                "document": policy_exam["document"],
+                "metadata": {"title": policy_exam.get("title", "Policy 5: Examination and Grading Regulations")},
+            })
+            sources.append(sanitize_source_title(policy_exam.get("title", "Policy 5: Examination and Grading Regulations")))
         return docs[:2], sources[:2]
 
-    # 4. Attendance Policy (75% rule)
+    # 4. Attendance Policy (75% rule) — from policy only
     is_attendance = any(kw in clean_words for kw in [
-        "attendance", "shortage", "debarment", "absence"
+        "attendance", "shortage", "debarment", "absence", "hazri", "chutti", "chuttiyan"
     ]) or "75%" in clean or "75 percent" in clean or "medical certificate" in clean or "leave" in clean_words
     if is_attendance:
         docs = []
@@ -318,10 +329,10 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_lf.get("title", "Policy 7: Lost and Found Property Policy")))
         return docs[:2], sources[:2]
 
-    # 6. Lost & Found: Reporting a lost item (when NOT claiming)
+    # 6. Lost & Found: Reporting a lost item
     is_lost_report = any(kw in clean_words for kw in [
-        "lost"
-    ]) or "lost item" in clean or "report lost" in clean or "report item" in clean or "wallet" in clean_words or "keys" in clean_words
+        "lost", "gumshuda"
+    ]) or "lost item" in clean or "report lost" in clean or "report item" in clean or "wallet" in clean_words or "keys" in clean_words or "gum ho" in clean
     if is_lost_report:
         docs = []
         sources = []
@@ -370,7 +381,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
 
     # 8. Complaints & Grievance Redressal
     is_complaint = any(kw in clean_words for kw in [
-        "complaint", "complaints", "grievance", "redressal"
+        "complaint", "complaints", "grievance", "redressal", "shikayat", "shikayaat", "bijli", "electricity"
     ]) or "file complaint" in clean or "submit complaint" in clean or "lodge complaint" in clean
     if is_complaint:
         docs = []
@@ -395,7 +406,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
 
     # 9. Fee Payment & Refund Policy
     is_fee = any(kw in clean_words for kw in [
-        "fee", "fees", "tuition", "refund", "installment", "challan", "dues"
+        "fee", "fees", "tuition", "refund", "installment", "challan", "dues", "feesein"
     ]) or "refund policy" in clean or "late fee" in clean
     if is_fee:
         docs = []
@@ -412,7 +423,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
 
     # 10. Library Use & Book Borrowing
     is_library = any(kw in clean_words for kw in [
-        "library", "borrow", "overdue"
+        "library", "borrow", "overdue", "kitab", "kitaab", "kitabein"
     ]) or "library book" in clean or "borrow book" in clean or "issue book" in clean or "library fine" in clean
     if is_library:
         docs = []
@@ -448,7 +459,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
 
     # 12. Office Timings & Administration Info
     is_timings = any(kw in clean_words for kw in [
-        "timing", "timings", "administration"
+        "timing", "timings", "administration", "auqat", "daftar"
     ]) or "office hours" in clean or "office timings" in clean or "admin block" in clean or "working hours" in clean
     if is_timings:
         docs = []
@@ -464,7 +475,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
 
     # 13. Contacts, Helplines & Emergency Numbers
     is_contacts = any(kw in clean_words for kw in [
-        "contact", "phone", "helpline", "email", "emergency", "hotline", "1122"
+        "contact", "phone", "helpline", "email", "emergency", "hotline", "1122", "rabta"
     ]) or "contact number" in clean or "phone number" in clean or "helpdesk number" in clean
     if is_contacts:
         docs = []
@@ -494,16 +505,19 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Guide 5: How to Update Your Profile and Account Settings")
         return docs, sources
 
-    # 15. Campus Cleanliness Drive
+    # 15. Campus Cleanliness Drive — only if real notice exists
     is_cleanliness = any(kw in clean_words for kw in [
         "cleanliness", "plantation"
     ]) or "tree plantation" in clean or "green campus" in clean
     if is_cleanliness:
-        return [{
-            "id": "notice_03",
-            "document": NOTICES_DATA[2]["text"],
-            "metadata": {"title": NOTICES_DATA[2]["title"]},
-        }], ["Notice: Campus Cleanliness & Tree Plantation Drive"]
+        for notice in NOTICES_DATA:
+            if "cleanliness" in notice.get("title", "").lower() or "plantation" in notice.get("title", "").lower():
+                return [{
+                    "id": notice["id"],
+                    "document": notice["text"],
+                    "metadata": {"title": notice["title"]},
+                }], [notice["title"]]
+        return [], []
 
     # 16. Academic Integrity & Anti-Plagiarism
     is_plagiarism = any(kw in clean_words for kw in [
@@ -525,77 +539,243 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     return None
 
 
+def _derive_topic_metadata(
+    message: str,
+    sources: List[str],
+    language: str,
+) -> Tuple[List[str], Optional[str]]:
+    """Derive contextual follow-up suggestions and portal action topic from the real query & RAG sources."""
+    combined = f"{message} {' '.join(sources)}".lower()
+    is_ur = language == "roman_urdu"
+
+    if any(k in combined for k in ["exam", "midterm", "datesheet", "grading", "imtihan"]):
+        follow_ups = (
+            [
+                "Attendance policy kya hai?",
+                "Fee clearance rules kya hain?",
+                "Scholarship ke liye kitna CGPA chahiye?",
+            ]
+            if is_ur
+            else [
+                "What is the attendance policy for exams?",
+                "What are the fee clearance and grading rules?",
+                "Tell me about scholarship CGPA requirements",
+            ]
+        )
+        return follow_ups, "notices"
+
+    if any(k in combined for k in ["scholarship", "financial aid", "wazifa", "merit"]):
+        follow_ups = (
+            [
+                "Scholarship ke liye konse documents chahiye?",
+                "Fee refund policy kya hai?",
+                "Student Affairs ka contact number kya hai?",
+            ]
+            if is_ur
+            else [
+                "What documents are required for scholarships?",
+                "What is the university fee payment and refund policy?",
+                "What are Student Affairs office timings?",
+            ]
+        )
+        return follow_ups, "notices"
+
+    if any(k in combined for k in ["claim", "claimant", "proof of ownership"]):
+        follow_ups = (
+            [
+                "Gumshuda cheez kaise report karein?",
+                "Security desk ka helpline number kya hai?",
+                "Lost & Found policy kya hai?",
+            ]
+            if is_ur
+            else [
+                "How do I report a lost item?",
+                "What is the campus security desk contact?",
+                "Explain the Lost & Found property policy",
+            ]
+        )
+        return follow_ups, "claims"
+
+    if any(k in combined for k in ["lost", "found", "gumshuda", "wallet"]):
+        follow_ups = (
+            [
+                "Mili hui cheez kaise claim karein?",
+                "Campus security ka number kya hai?",
+                "Office timings kya hain?",
+            ]
+            if is_ur
+            else [
+                "How do I claim a found item?",
+                "What is the Lost & Found security helpline?",
+                "What are campus office hours?",
+            ]
+        )
+        return follow_ups, "lost_found"
+
+    if any(k in combined for k in ["complaint", "grievance", "wifi", "wi-fi", "network", "shikayat", "bijli"]):
+        follow_ups = (
+            [
+                "Complaint ka status kaise track karein?",
+                "IT Helpdesk ka contact number kya hai?",
+                "Wi-Fi policy kya hai?",
+            ]
+            if is_ur
+            else [
+                "How do I track my complaint status?",
+                "What is the IT Helpdesk contact number?",
+                "What are the campus Wi-Fi usage rules?",
+            ]
+        )
+        return follow_ups, "complaints"
+
+    if any(k in combined for k in ["profile", "password", "account settings"]):
+        follow_ups = (
+            [
+                "IT support ka helpline number kya hai?",
+                "Latest notices kaise dekhein?",
+                "Complaint kaise darj karein?",
+            ]
+            if is_ur
+            else [
+                "What is the IT Helpdesk contact?",
+                "What is the exam schedule?",
+                "How do I submit a complaint?",
+            ]
+        )
+        return follow_ups, "profile"
+
+    if any(k in combined for k in ["attendance", "hazri", "policy", "library", "conduct", "plagiarism", "fee", "challan"]):
+        follow_ups = (
+            [
+                "Exam schedule kab hai?",
+                "Library se kitni books issue ho sakti hain?",
+                "Office timings aur helplines batayein",
+            ]
+            if is_ur
+            else [
+                "What is the examination schedule?",
+                "What are the library borrowing rules?",
+                "What are university office timings and contacts?",
+            ]
+        )
+        return follow_ups, "notices"
+
+    if any(k in combined for k in ["timing", "office", "contact", "helpline", "emergency", "auqat", "rabta"]):
+        follow_ups = (
+            [
+                "Complaint kaise darj karein?",
+                "Exam schedule kya hai?",
+                "Scholarships ki last date kya hai?",
+            ]
+            if is_ur
+            else [
+                "How do I submit a complaint?",
+                "What is the exam schedule?",
+                "Tell me about scholarship deadlines",
+            ]
+        )
+        return follow_ups, None
+
+    default_follow_ups = (
+        [
+            "Exam schedule kya hai?",
+            "Complaint kaise darj karein?",
+            "Scholarships ke rules batayein",
+        ]
+        if is_ur
+        else [
+            "What is the exam schedule?",
+            "How do I submit a complaint?",
+            "Tell me about scholarship eligibility",
+        ]
+    )
+    return default_follow_ups, None
+
+
 def process_chat(
     message: str,
     use_rag: bool = True,
     history: Optional[List[Dict[str, Any]]] = None,
+    language: str = "auto",
 ) -> Dict[str, Any]:
-    """Process incoming chat query with either pure AI or RAG semantic retrieval."""
+    """Process incoming chat query with Cross-Lingual RAG (English & Roman Urdu)."""
     clean_message = (message or "").strip()
+    resp_lang = resolve_response_language(clean_message, language)
+
     if not clean_message:
         return {
             "reply": "Please enter a question or message.",
             "sources": [],
             "mode": "rag" if use_rag else "simple",
+            "language": resp_lang,
+            "follow_ups": [],
+            "action_topic": None,
         }
 
-    # 0. Strictly decline Roman Urdu or Urdu queries immediately
-    if ai_service.is_roman_urdu(clean_message):
-        return {
-            "reply": ai_service.NON_ENGLISH_REJECT_REPLY,
-            "sources": [],
-            "mode": "verified",
-        }
-
-    # 1. Introductory & Self-Identity Queries ("Who are you?")
+    # 1. Introductory & Self-Identity Queries
     if is_identity_query(clean_message):
+        follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
         return {
-            "reply": IDENTITY_REPLY_EN,
+            "reply": get_identity_message(resp_lang),
             "sources": [],
             "mode": "rag" if use_rag else "simple",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": None,
         }
 
-    # 2. Standalone Greeting Queries ("Hi", "Hello")
+    # 2. Standalone Greeting Queries
     if is_greeting_query(clean_message):
+        follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
         return {
-            "reply": GREETING_REPLY_EN,
+            "reply": get_greeting_message(resp_lang),
             "sources": [],
             "mode": "rag" if use_rag else "simple",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": None,
         }
 
-    # 3. Check for strictly Out-of-Domain queries (e.g. cricket, weather, movies, politics)
+    # 3. Strictly Out-of-Domain queries
     if is_out_of_domain(clean_message):
+        follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
         return {
-            "reply": get_out_of_scope_message(clean_message),
+            "reply": get_out_of_scope_message(clean_message, resp_lang),
             "sources": [],
             "mode": "rag" if use_rag else "simple",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": None,
         }
 
     # SIMPLE MODE (Direct AI without vector retrieval)
     if not use_rag:
         if not is_university_query(clean_message):
+            follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
             return {
-                "reply": get_out_of_scope_message(clean_message),
+                "reply": get_out_of_scope_message(clean_message, resp_lang),
                 "sources": [],
                 "mode": "simple",
+                "language": resp_lang,
+                "follow_ups": follow_ups,
+                "action_topic": None,
             }
         reply = ai_service.generate_chat_response(
             prompt=clean_message,
             context="",
             history=history,
+            language=resp_lang,
         )
-        if ai_service.is_refusal_or_non_english(reply):
-            return {
-                "reply": ai_service.NON_ENGLISH_REJECT_REPLY,
-                "sources": [],
-                "mode": "verified",
-            }
         if "don't have information" in reply.lower():
-            reply = get_out_of_scope_message(clean_message)
+            reply = get_out_of_scope_message(clean_message, resp_lang)
+        follow_ups, action_topic = _derive_topic_metadata(clean_message, [], resp_lang)
         return {
             "reply": reply,
             "sources": [],
             "mode": "simple",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": action_topic,
         }
 
     # RAG MODE
@@ -607,7 +787,7 @@ def process_chat(
     if resolved is not None:
         valid_docs, sources = resolved
     else:
-        # 2. Fallback to ChromaDB vector search for queries not explicitly pre-classified
+        # 2. Fallback to ChromaDB vector search
         ensure_vector_store_populated()
         retrieved_docs: List[Dict[str, Any]] = []
         try:
@@ -624,7 +804,6 @@ def process_chat(
         except Exception as exc:
             logger.error(f"Error querying vector store: {exc}")
 
-        # Check if the user is asking about the platform
         clean_lower = clean_message.lower()
         is_platform_inquiry = any(p in clean_lower for p in [
             "campusconnect", "platform", "portal", "system overview"
@@ -632,7 +811,6 @@ def process_chat(
 
         for doc in retrieved_docs:
             dist = doc.get("distance", 1.0)
-            # Strict cosine distance threshold for RAG grounding
             if dist <= 0.45:
                 raw_title = (
                     doc.get("metadata", {}).get("title")
@@ -641,7 +819,6 @@ def process_chat(
                 )
                 clean_title = sanitize_source_title(raw_title)
 
-                # Never include general platform overview when the user asked another question
                 if clean_title == "CampusConnect Platform Overview" and not is_platform_inquiry:
                     continue
 
@@ -650,19 +827,22 @@ def process_chat(
                 if clean_title and clean_title not in sources:
                     sources.append(clean_title)
 
-        # Cap at maximum 2 clean sources
         valid_docs = valid_docs[:2]
         sources = sources[:2]
 
-    # If no relevant documents found in knowledge base and query is not a standard university topic:
+    # If no relevant documents found and query is not a standard university topic
     if not valid_docs and not is_university_query(clean_message):
+        follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
         return {
-            "reply": get_out_of_scope_message(clean_message),
+            "reply": get_out_of_scope_message(clean_message, resp_lang),
             "sources": [],
             "mode": "rag",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": None,
         }
 
-    # Format grounded context for Gemini AI
+    # Format grounded context for LLM
     context_str = ""
     if valid_docs:
         context_parts = []
@@ -672,29 +852,36 @@ def process_chat(
             context_parts.append(f"[{src_name}]:\n{doc_text}")
         context_str = "\n\n".join(context_parts)
 
-    # Generate grounded response with Gemini
+    # Generate grounded response with Groq LLM in active language
     reply = ai_service.generate_chat_response(
         prompt=clean_message,
         context=context_str,
         history=history,
+        language=resp_lang,
     )
 
-    if ai_service.is_refusal_or_non_english(reply):
+    if "don't have information" in reply.lower():
+        reply = get_out_of_scope_message(clean_message, resp_lang)
+        sources = []
+        follow_ups, _ = _derive_topic_metadata("", [], resp_lang)
         return {
-            "reply": ai_service.NON_ENGLISH_REJECT_REPLY,
+            "reply": reply,
             "sources": [],
-            "mode": "verified",
+            "mode": "rag",
+            "language": resp_lang,
+            "follow_ups": follow_ups,
+            "action_topic": None,
         }
 
-    # If the response indicates unknown / no information, replace with standard notice & clear sources
-    if "don't have information" in reply.lower():
-        reply = get_out_of_scope_message(clean_message)
-        sources = []
+    follow_ups, action_topic = _derive_topic_metadata(clean_message, sources, resp_lang)
 
     return {
         "reply": reply,
         "sources": sources,
         "mode": "rag",
+        "language": resp_lang,
+        "follow_ups": follow_ups,
+        "action_topic": action_topic,
     }
 
 

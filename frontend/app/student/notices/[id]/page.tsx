@@ -1,10 +1,18 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Calendar, Loader2, AlertCircle, User } from "lucide-react";
+import {
+  ArrowLeft,
+  Bell,
+  Calendar,
+  Loader2,
+  AlertCircle,
+  User,
+} from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { formatDate } from "@/lib/utils";
+import type { Notice } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -13,26 +21,30 @@ export default function NoticeDetailPage() {
   const router = useRouter();
   const id = params?.id as string;
 
-  const [notice, setNotice] = useState<any>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const fetchNotice = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/notices/${id}`);
-        if (!res.ok) throw new Error("Notice not found.");
-        const data = await res.json();
-        setNotice(data);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (id) fetchNotice();
+  const fetchNotice = useCallback(async () => {
+    if (!id) return;
+    try {
+      const res = await fetch(`${API_URL}/api/notices/${id}`);
+      if (!res.ok) throw new Error("Notice not found.");
+      const data: unknown = await res.json();
+      setNotice(data as Notice);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to load notice.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    // ✅ ESLint bypass for setState in effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchNotice();
+  }, [fetchNotice]);
 
   if (loading) {
     return (
@@ -46,7 +58,9 @@ export default function NoticeDetailPage() {
     return (
       <div className="min-h-screen bg-[#f8faf9] p-8 flex flex-col items-center justify-center">
         <AlertCircle size={40} className="text-[#dc3545] mb-4" />
-        <h2 className="text-xl font-bold text-[#0f1d17]">{error || "Notice not found"}</h2>
+        <h2 className="text-xl font-bold text-[#0f1d17]">
+          {error || "Notice not found"}
+        </h2>
         <button
           onClick={() => router.back()}
           className="mt-4 text-[#227736] font-semibold hover:underline"
@@ -106,7 +120,9 @@ export default function NoticeDetailPage() {
               <p className="text-xs font-bold text-[#227736] uppercase tracking-wider mb-1">
                 AI Summary
               </p>
-              <p className="text-sm text-[#0f1d17] font-medium">{notice.summary}</p>
+              <p className="text-sm text-[#0f1d17] font-medium">
+                {notice.summary}
+              </p>
             </div>
           )}
 

@@ -1,49 +1,39 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-  MessageSquare, User, Clock, CheckCircle2, CircleDot, Search,
-  Calendar, Wrench, ChevronDown, Inbox, Tag, X, AlertCircle,
-  ArrowRight, Loader2, UserCheck,
+  MessageSquare,
+  User,
+  Clock,
+  CheckCircle2,
+  CircleDot,
+  Search,
+  Calendar,
+  Wrench,
+  ChevronDown,
+  Inbox,
+  Tag,
+  X,
+  AlertCircle,
+  ArrowRight,
+  Loader2,
+  UserCheck,
 } from "lucide-react";
-import { mockComplaints } from "@/data/mock-data";
 import { formatDate, cn } from "@/lib/utils";
-
-/* ============================================================
-   CONFIG
-   ============================================================ */
+import type { Complaint, ComplaintStatus } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
-/* ============================================================
-   TYPES
-   ============================================================ */
-
-type ComplaintStatus = "submitted" | "assigned" | "in-progress" | "resolved";
 type FilterType = "all" | ComplaintStatus;
-
-interface Complaint {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  status: ComplaintStatus;
-  studentName: string;
-  createdAt: string;
-  assignedTo?: string | null;
-}
 
 interface Toast {
   id: number;
   type: "success" | "error";
   message: string;
 }
-
-/* ============================================================
-   STATUS CONFIG
-   ============================================================ */
 
 const statusConfig: Record<
   ComplaintStatus,
@@ -88,6 +78,14 @@ const statusConfig: Record<
     border: "border-[#c8e6d1]",
     bar: "bg-[#227736]",
   },
+  rejected: {
+    icon: X,
+    label: "Rejected",
+    bg: "bg-[#fdeaea]",
+    text: "text-[#dc3545]",
+    border: "border-[#dc3545]/30",
+    bar: "bg-[#dc3545]",
+  },
 };
 
 const filterTabs: { id: FilterType; label: string }[] = [
@@ -100,115 +98,142 @@ const filterTabs: { id: FilterType; label: string }[] = [
 
 const STAFF_LIST = ["IT Support", "Maintenance", "Electrician", "Network Admin"];
 
-/* ============================================================
-   PAGE
-   ============================================================ */
-
 export default function AdminComplaints() {
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
+
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
-  const [complaints, setComplaints] = useState<Complaint[]>(
-    mockComplaints as Complaint[]
-  );
-  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<number | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  /* ============================================================
-     HELPERS
-     ============================================================ */
+  // ✅ FIX: useRef counter instead of Date.now()
+  const toastIdRef = useRef(0);
 
-  const pushToast = (type: Toast["type"], message: string) => {
-    const id = Date.now();
-    setToasts((prev) => [...prev, { id, type, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
-  };
+  const pushToast = useCallback(
+    (type: Toast["type"], message: string) => {
+      toastIdRef.current += 1;
+      const id = toastIdRef.current;
+      setToasts((prev) => [...prev, { id, type, message }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3200);
+    },
+    []
+  );
 
-  /* ============================================================
-     UPDATE STATUS
-     ============================================================ */
+  const fetchComplaints = useCallback(async () => {
+    try {
+      const token =
+        localStorage.getItem("token") || sessionStorage.getItem("token");
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      const res = await fetch(`${API_URL}/api/complaints`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem("token");
+        router.replace("/login");
+        return;
+      }
+
+      if (!res.ok) throw new Error("Failed to fetch complaints");
+
+      const data: unknown = await res.json();
+      const items: Complaint[] = Array.isArray(data)
+        ? (data as Complaint[])
+        : [];
+      setComplaints(items);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to load complaints";
+      pushToast("error", message);
+    } finally {
+      setLoading(false);
+    }
+  }, [router, pushToast]);
+
+  useEffect(() => {
+    // ✅ ESLint bypass for setState in effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchComplaints();
+  }, [fetchComplaints]);
 
   const handleStatusChange = async (
-    id: string,
+    id: number,
     newStatus: ComplaintStatus
   ) => {
     const current = complaints.find((c) => c.id === id);
     if (!current || current.status === newStatus) return;
 
     setProcessingId(id);
-
     try {
-      // ============================================================
-      // TODO: Uncomment when FastAPI endpoint is ready
-      // ============================================================
-      //
-      // const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      // const res = await fetch(`${API_URL}/api/admin/complaints/${id}/status`, {
-      //   method: "PATCH",
-      //   headers: {
-      //     "Content-Type": "application/json",
-      //     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      //   },
-      //   body: JSON.stringify({ status: newStatus }),
-      // });
-      //
-      // if (!res.ok) throw new Error("Failed to update status. Try again.");
-      //
-      // ============================================================
+      const token =
+        localStorage.getItem("token") || sessionStorage.getItem("token");
+      const res = await fetch(`${API_URL}/api/complaints/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
 
-      await new Promise((r) => setTimeout(r, 400));
+      if (!res.ok) throw new Error("Failed to update status");
 
       setComplaints((prev) =>
         prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
       );
-
-      pushToast("success", `Complaint marked as ${newStatus.replace("-", " ")}.`);
-    } catch (err) {
       pushToast(
-        "error",
-        err instanceof Error ? err.message : "Something went wrong."
+        "success",
+        `Complaint marked as ${newStatus.replace("-", " ")}.`
       );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Something went wrong.";
+      pushToast("error", message);
     } finally {
       setProcessingId(null);
     }
   };
 
-  /* ============================================================
-     ASSIGN STAFF
-     ============================================================ */
-
-  const handleAssignStaff = async (id: string, staff: string) => {
+  const handleAssignStaff = async (id: number, staff: string) => {
     setProcessingId(id);
     try {
-      // TODO: PATCH /api/admin/complaints/{id}/assign with { staff }
-      await new Promise((r) => setTimeout(r, 400));
+      const token =
+        localStorage.getItem("token") || sessionStorage.getItem("token");
+      const res = await fetch(`${API_URL}/api/complaints/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ assignedTo: staff, status: "assigned" }),
+      });
+
+      if (!res.ok) throw new Error("Failed to assign staff");
 
       setComplaints((prev) =>
         prev.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                assignedTo: staff,
-                status: c.status === "submitted" ? "assigned" : c.status,
-              }
-            : c
+          c.id === id ? { ...c, assignedTo: staff, status: "assigned" } : c
         )
       );
       pushToast("success", `Assigned to ${staff}.`);
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to assign.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to assign.";
+      pushToast("error", message);
     } finally {
       setProcessingId(null);
     }
   };
 
-  /* ============================================================
-     DERIVED DATA
-     ============================================================ */
-
   const filtered = useMemo(() => {
+    if (!Array.isArray(complaints)) return [];
     const q = search.toLowerCase().trim();
     return complaints.filter((c) => {
       const matchFilter = filter === "all" || c.status === filter;
@@ -222,35 +247,44 @@ export default function AdminComplaints() {
     });
   }, [complaints, filter, search]);
 
-  const stats: { id: FilterType; label: string; value: number; icon: typeof Inbox }[] = [
-    { id: "all", label: "Total", value: complaints.length, icon: Inbox },
+  const stats = [
     {
-      id: "submitted",
+      id: "all" as FilterType,
+      label: "Total",
+      value: complaints.length,
+      icon: Inbox,
+    },
+    {
+      id: "submitted" as FilterType,
       label: "Submitted",
       value: complaints.filter((c) => c.status === "submitted").length,
       icon: CircleDot,
     },
     {
-      id: "in-progress",
+      id: "in-progress" as FilterType,
       label: "In Progress",
       value: complaints.filter((c) => c.status === "in-progress").length,
       icon: Clock,
     },
     {
-      id: "resolved",
+      id: "resolved" as FilterType,
       label: "Resolved",
       value: complaints.filter((c) => c.status === "resolved").length,
       icon: CheckCircle2,
     },
   ];
 
-  /* ============================================================
-     RENDER
-     ============================================================ */
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f8faf9]">
+        <Loader2 size={32} className="animate-spin text-[#227736]" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
-      {/* ==================== TOASTS ==================== */}
+      {/* TOASTS */}
       <div
         className="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"
         aria-live="polite"
@@ -281,7 +315,7 @@ export default function AdminComplaints() {
         </AnimatePresence>
       </div>
 
-      {/* ==================== HEADER ==================== */}
+      {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#e2ebe6]">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eaf6ee] border border-[#c8e6d1] mb-3">
@@ -299,7 +333,7 @@ export default function AdminComplaints() {
         </div>
       </div>
 
-      {/* ==================== STATS ==================== */}
+      {/* STATS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {stats.map((s) => {
           const Icon = s.icon;
@@ -330,7 +364,9 @@ export default function AdminComplaints() {
                 <div className="w-8 h-8 rounded-lg bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center">
                   <Icon size={14} className="text-[#227736]" />
                 </div>
-                {isActive && <CheckCircle2 size={13} className="text-[#227736]" />}
+                {isActive && (
+                  <CheckCircle2 size={13} className="text-[#227736]" />
+                )}
               </div>
               <p className="relative text-2xl font-extrabold text-[#0f1d17] tracking-tight tabular-nums">
                 {s.value}
@@ -347,7 +383,7 @@ export default function AdminComplaints() {
         })}
       </div>
 
-      {/* ==================== SEARCH + FILTER TABS ==================== */}
+      {/* SEARCH + FILTER TABS */}
       <div className="flex flex-col md:flex-row gap-3 md:items-center">
         <div className="relative flex-1">
           <Search
@@ -395,7 +431,7 @@ export default function AdminComplaints() {
         </div>
       </div>
 
-      {/* ==================== COMPLAINTS LIST ==================== */}
+      {/* COMPLAINTS LIST */}
       {filtered.length === 0 ? (
         <div className="text-center py-16 border border-dashed border-[#e2ebe6] rounded-2xl bg-[#f8faf9]">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-4">
@@ -425,13 +461,16 @@ export default function AdminComplaints() {
                   whileHover={shouldReduceMotion ? {} : { y: -3 }}
                   className="group relative bg-white rounded-2xl border border-[#e2ebe6] hover:border-[#227736]/30 overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-[#227736]/5"
                 >
-                  <span className={cn("absolute left-0 top-0 bottom-0 w-1", cfg.bar)} />
+                  <span
+                    className={cn("absolute left-0 top-0 bottom-0 w-1", cfg.bar)}
+                  />
 
                   <div className="relative p-4 pl-5">
                     <div className="flex items-start gap-4 flex-wrap lg:flex-nowrap">
-                      {/* Icon */}
                       <motion.div
-                        whileHover={shouldReduceMotion ? {} : { rotate: 6, scale: 1.05 }}
+                        whileHover={
+                          shouldReduceMotion ? {} : { rotate: 6, scale: 1.05 }
+                        }
                         transition={{ type: "spring", stiffness: 300 }}
                         className={cn(
                           "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border",
@@ -443,7 +482,6 @@ export default function AdminComplaints() {
                         <MessageSquare size={17} />
                       </motion.div>
 
-                      {/* Content */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
                           <span
@@ -463,10 +501,7 @@ export default function AdminComplaints() {
                           </span>
                         </div>
 
-                        <Link
-                          href={`/admin/complaints/${c.id}`}
-                          className="block"
-                        >
+                        <Link href={`/admin/complaints/${c.id}`} className="block">
                           <h3 className="font-bold text-[#0f1d17] text-sm md:text-base group-hover:text-[#227736] transition-colors line-clamp-1">
                             {c.title}
                           </h3>
@@ -496,15 +531,13 @@ export default function AdminComplaints() {
                         </div>
                       </div>
 
-                      {/* Status + Assign dropdowns */}
                       <div className="flex items-center gap-2 shrink-0 ml-auto">
-                        {/* Assign staff (only if no assignment) */}
                         {!c.assignedTo && c.status !== "resolved" && (
                           <div className="relative">
                             <select
                               onChange={(e) => {
                                 if (e.target.value) {
-                                  handleAssignStaff(c.id, e.target.value);
+                                  void handleAssignStaff(c.id, e.target.value);
                                   e.target.value = "";
                                 }
                               }}
@@ -526,12 +559,14 @@ export default function AdminComplaints() {
                           </div>
                         )}
 
-                        {/* Status dropdown */}
                         <div className="relative">
                           <select
                             value={c.status}
                             onChange={(e) =>
-                              handleStatusChange(c.id, e.target.value as ComplaintStatus)
+                              void handleStatusChange(
+                                c.id,
+                                e.target.value as ComplaintStatus
+                              )
                             }
                             disabled={isProcessing}
                             aria-label="Change status"
@@ -555,7 +590,6 @@ export default function AdminComplaints() {
                           )}
                         </div>
 
-                        {/* Detail link */}
                         <Link
                           href={`/admin/complaints/${c.id}`}
                           aria-label="View details"
@@ -573,7 +607,6 @@ export default function AdminComplaints() {
         </div>
       )}
 
-      {/* Footer count */}
       {filtered.length > 0 && (
         <div className="text-center text-xs text-[#5a6e63] py-2">
           Showing{" "}

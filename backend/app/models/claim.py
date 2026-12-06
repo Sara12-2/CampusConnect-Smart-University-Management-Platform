@@ -28,7 +28,7 @@ class Claim(Base):
     message = Column(Text, nullable=True)
     status = Column(String(20), default="pending", nullable=False, index=True)
 
-    # ← ADDED: track who verified
+    # Track who verified
     verified_by = Column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -40,8 +40,12 @@ class Claim(Base):
         server_default=func.now(),
         nullable=False,
     )
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())  # ← ADDED
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     item = relationship("LostFound", back_populates="claims")
-    claimant = relationship("User", back_populates="claims", foreign_keys=[claimant_id])
-    verifier = relationship("User", foreign_keys=[verified_by])  # ← ADDED
+    claimant = relationship(
+        "User",
+        back_populates="claims",
+        foreign_keys=[claimant_id],
+    )
+    verifier = relationship("User", foreign_keys=[verified_by])

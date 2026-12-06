@@ -87,11 +87,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+<<<<<<< Updated upstream
+=======
+Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+>>>>>>> Stashed changes
 
 # ============================================================
 # STATIC FILES
 # ============================================================
+<<<<<<< Updated upstream
 Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+=======
+>>>>>>> Stashed changes
 
 app.mount(
     "/uploads",
@@ -136,8 +143,19 @@ def health_check():
     }
 
 
+<<<<<<< Updated upstream
 # ⚠️ NOTE: /api/chat/status is defined in app/routers/chat.py
 # Do NOT duplicate it here — FastAPI would override it and cause confusion.
+=======
+# ✅ NEW: Chatbot Status Endpoint (To fix the Orange Dot issue)
+@app.api_route("/api/chat/status", methods=["GET", "HEAD"])
+def chat_status():
+    return {
+        "status": "ok",
+        "backendOnline": True,
+        "service": "CampusConnect Chat API"
+    }
+>>>>>>> Stashed changes
 
 
 # ============================================================

@@ -5,6 +5,18 @@ from pydantic import BaseModel, Field
 
 
 # ============================================================
+# Status Literal — single source of truth
+# ============================================================
+ComplaintStatusLiteral = Literal[
+    "submitted",
+    "assigned",
+    "in-progress",
+    "resolved",
+    "rejected",  # ✅ ADDED
+]
+
+
+# ============================================================
 # Base
 # ============================================================
 class ComplaintBase(BaseModel):
@@ -13,6 +25,8 @@ class ComplaintBase(BaseModel):
     category: Literal[
         "classroom", "lab", "electricity", "wifi", "furniture", "other",
     ]
+    # ✅ ADDED: location field
+    location: Optional[str] = Field(default=None, max_length=255)
     images: list[str] = []
 
 
@@ -32,9 +46,10 @@ class ComplaintUpdate(BaseModel):
     category: Optional[
         Literal["classroom", "lab", "electricity", "wifi", "furniture", "other"]
     ] = None
-    status: Optional[
-        Literal["submitted", "assigned", "in-progress", "resolved"]
-    ] = None
+    # ✅ ADDED: "rejected" status
+    status: Optional[ComplaintStatusLiteral] = None
+    # ✅ ADDED: location update support
+    location: Optional[str] = Field(default=None, max_length=255)
     images: Optional[list[str]] = None
     assignedTo: Optional[str] = None
 
@@ -43,9 +58,9 @@ class ComplaintUpdate(BaseModel):
 # Response
 # ============================================================
 class ComplaintResponse(ComplaintBase):
-    id: int  # ← int
-    status: Literal["submitted", "assigned", "in-progress", "resolved"]
-    studentId: int  # ← int
+    id: int
+    status: ComplaintStatusLiteral  # ✅ includes "rejected"
+    studentId: int
     studentName: str
     assignedTo: Optional[str] = None
     createdAt: datetime

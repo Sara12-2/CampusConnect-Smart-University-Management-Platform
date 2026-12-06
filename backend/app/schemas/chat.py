@@ -10,6 +10,10 @@ class ChatHistoryItem(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, description="User's query or message")
     use_rag: bool = Field(default=True, description="Enable Retrieval-Augmented Generation")
+    language: str = Field(
+        default="auto",
+        description="Preferred response language: 'en', 'roman_urdu', or 'auto'",
+    )
     history: Optional[List[ChatHistoryItem]] = Field(
         default=None,
         description="Optional prior conversation turns for multi-turn dialogue context",
@@ -25,4 +29,16 @@ class ChatResponse(BaseModel):
     mode: str = Field(
         default="rag",
         description="Execution mode: 'rag' or 'simple'",
+    )
+    language: str = Field(
+        default="en",
+        description="Language of the generated reply: 'en' or 'roman_urdu'",
+    )
+    follow_ups: List[str] = Field(
+        default_factory=list,
+        description="Contextual follow-up prompts derived from the matched university topic",
+    )
+    action_topic: Optional[str] = Field(
+        default=None,
+        description="Actionable portal topic for quick navigation (e.g. 'complaints', 'notices', 'lost_found', 'claims', 'profile')",
     )

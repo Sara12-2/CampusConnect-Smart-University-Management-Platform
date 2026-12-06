@@ -72,10 +72,16 @@ def create_new_claim(
 def edit_claim(
     claim_id: int,
     data: ClaimUpdate,
-    _: dict = Depends(require_admin),
+    admin: dict = Depends(require_admin),  # ✅ renamed _ to admin
     db: Session = Depends(get_db),
 ):
-    claim = claim_service.update_claim(db, claim_id, data.status)
+    # ✅ Pass verifier_id from admin
+    claim = claim_service.update_claim(
+        db,
+        claim_id,
+        data.status,
+        verifier_id=int(admin["id"]),  # ✅ ADDED
+    )
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
     return claim

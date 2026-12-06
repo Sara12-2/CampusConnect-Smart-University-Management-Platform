@@ -1,24 +1,44 @@
+// components/forms/RegisterForm.tsx
 "use client";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  User, Mail, Lock, UserPlus, Eye, EyeOff, CheckCircle2,
-  AlertCircle, Loader2, ArrowRight, ShieldCheck, GraduationCap,
-  Building2, BookOpen, Sparkles, Fingerprint, Check, X,
+  User,
+  Mail,
+  Lock,
+  UserPlus,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ArrowRight,
+  ShieldCheck,
+  GraduationCap,
+  Building2,
+  Sparkles,
+  Fingerprint,
+  Check,
+  X,
 } from "lucide-react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { cn } from "@/lib/utils";
 
-interface Props {
-  onSubmit?: (data: any) => void;
+export interface RegistrationData {
+  name: string;
+  email: string;
+  department: string;
+  semester: string;
+  password: string;
 }
 
-/* ============================================================
-   PASSWORD STRENGTH
-   ============================================================ */
+interface Props {
+  onSubmit?: (data: RegistrationData) => Promise<void> | void;
+}
+
 function getStrength(pw: string): {
   score: number;
   label: string;
@@ -58,33 +78,33 @@ function getStrength(pw: string): {
   };
 }
 
-/* ============================================================
-   PASSWORD RULES
-   ============================================================ */
 const passwordRules = [
   { label: "At least 6 characters", test: (pw: string) => pw.length >= 6 },
   { label: "One uppercase letter", test: (pw: string) => /[A-Z]/.test(pw) },
   { label: "One number", test: (pw: string) => /[0-9]/.test(pw) },
-  { label: "One special character", test: (pw: string) => /[^A-Za-z0-9]/.test(pw) },
+  {
+    label: "One special character",
+    test: (pw: string) => /[^A-Za-z0-9]/.test(pw),
+  },
 ];
 
 export default function RegisterForm({ onSubmit }: Props) {
   const router = useRouter();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<RegistrationData>({
     name: "",
     email: "",
     department: "Computer Science",
     semester: "1",
     password: "",
-    confirm: "",
   });
+  const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
 
-  const update = (k: string, v: string) => {
+  const update = (k: keyof RegistrationData, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors({ ...errors, [k]: "" });
   };
@@ -97,33 +117,34 @@ export default function RegisterForm({ onSubmit }: Props) {
       e.email = "Please enter a valid email address.";
     if (form.password.length < 6)
       e.password = "Password must be at least 6 characters.";
-    if (form.password !== form.confirm)
-      e.confirm = "Passwords do not match.";
+    if (form.password !== confirm) e.confirm = "Passwords do not match.";
     if (!agreed) e.terms = "Please accept the terms to continue.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
-    setTimeout(() => {
-      onSubmit?.(form);
-      router.push("/student");
-    }, 800);
+    try {
+      await onSubmit?.(form);
+      router.push("/login");
+    } catch (err) {
+      setErrors({
+        form: err instanceof Error ? err.message : "Registration failed.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const strength = getStrength(form.password);
-  const passwordsMatch =
-    form.confirm.length > 0 && form.password === form.confirm;
-  const passwordsDontMatch =
-    form.confirm.length > 0 && form.password !== form.confirm;
+  const passwordsMatch = confirm.length > 0 && form.password === confirm;
+  const passwordsDontMatch = confirm.length > 0 && form.password !== confirm;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-
-      {/* ==================== NAME ==================== */}
       <Input
         label="Full Name"
         placeholder="Sara Manzoor"
@@ -134,7 +155,6 @@ export default function RegisterForm({ onSubmit }: Props) {
         required
       />
 
-      {/* ==================== EMAIL ==================== */}
       <Input
         label="Email Address"
         type="email"
@@ -146,7 +166,6 @@ export default function RegisterForm({ onSubmit }: Props) {
         required
       />
 
-      {/* ==================== DEPARTMENT + SEMESTER ==================== */}
       <div className="grid grid-cols-2 gap-3">
         <Select
           label="Department"
@@ -170,7 +189,6 @@ export default function RegisterForm({ onSubmit }: Props) {
         />
       </div>
 
-      {/* ==================== PASSWORD ==================== */}
       <div className="relative">
         <Input
           label="Password"
@@ -187,16 +205,13 @@ export default function RegisterForm({ onSubmit }: Props) {
           onClick={() => setShowPassword((v) => !v)}
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
-          className="absolute right-3 top-[38px] p-1.5 rounded-lg 
-            text-[#5a6e63] hover:text-[#227736] hover:bg-[#eaf6ee] 
-            transition-all duration-200"
+          className="absolute right-3 top-[38px] p-1.5 rounded-lg text-[#5a6e63] hover:text-[#227736] hover:bg-[#eaf6ee] transition-all duration-200"
           aria-label="Toggle password visibility"
         >
           {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
         </motion.button>
       </div>
 
-      {/* ==================== PASSWORD STRENGTH BAR ==================== */}
       <AnimatePresence>
         {form.password && (
           <motion.div
@@ -206,7 +221,6 @@ export default function RegisterForm({ onSubmit }: Props) {
             className="overflow-hidden"
           >
             <div className="flex items-center gap-3">
-              {/* Bars */}
               <div className="flex-1 flex gap-1">
                 {[1, 2, 3, 4, 5].map((i) => (
                   <motion.div
@@ -221,8 +235,6 @@ export default function RegisterForm({ onSubmit }: Props) {
                   />
                 ))}
               </div>
-
-              {/* Label */}
               <motion.span
                 key={strength.label}
                 initial={{ opacity: 0, x: -4 }}
@@ -239,7 +251,6 @@ export default function RegisterForm({ onSubmit }: Props) {
               </motion.span>
             </div>
 
-            {/* Password Rules (only when typing) */}
             {form.password.length > 0 && strength.score < 4 && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -283,15 +294,17 @@ export default function RegisterForm({ onSubmit }: Props) {
         )}
       </AnimatePresence>
 
-      {/* ==================== CONFIRM PASSWORD ==================== */}
       <div className="relative">
         <Input
           label="Confirm Password"
           type={showConfirm ? "text" : "password"}
           placeholder="Re-enter your password"
           icon={<Lock size={15} />}
-          value={form.confirm}
-          onChange={(e) => update("confirm", e.target.value)}
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+            if (errors.confirm) setErrors({ ...errors, confirm: "" });
+          }}
           error={errors.confirm}
           required
         />
@@ -300,16 +313,13 @@ export default function RegisterForm({ onSubmit }: Props) {
           onClick={() => setShowConfirm((v) => !v)}
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
-          className="absolute right-3 top-[38px] p-1.5 rounded-lg 
-            text-[#5a6e63] hover:text-[#227736] hover:bg-[#eaf6ee] 
-            transition-all duration-200"
+          className="absolute right-3 top-[38px] p-1.5 rounded-lg text-[#5a6e63] hover:text-[#227736] hover:bg-[#eaf6ee] transition-all duration-200"
           aria-label="Toggle confirm password visibility"
         >
           {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
         </motion.button>
       </div>
 
-      {/* ==================== PASSWORD MATCH INDICATOR ==================== */}
       <AnimatePresence>
         {(passwordsMatch || passwordsDontMatch) && (
           <motion.div
@@ -342,7 +352,6 @@ export default function RegisterForm({ onSubmit }: Props) {
         )}
       </AnimatePresence>
 
-      {/* ==================== TERMS CHECKBOX ==================== */}
       <label
         className={cn(
           "flex items-start gap-2.5 p-3 rounded-xl cursor-pointer select-none",
@@ -365,13 +374,16 @@ export default function RegisterForm({ onSubmit }: Props) {
         />
         <span className="text-xs text-[#5a6e63] leading-relaxed">
           I agree to the{" "}
-          <a href="#" className="text-[#227736] font-bold hover:underline">
+          <Link href="/terms" className="text-[#227736] font-bold hover:underline">
             Terms of Service
-          </a>{" "}
+          </Link>{" "}
           and{" "}
-          <a href="#" className="text-[#227736] font-bold hover:underline">
+          <Link
+            href="/privacy"
+            className="text-[#227736] font-bold hover:underline"
+          >
             Privacy Policy
-          </a>
+          </Link>
         </span>
       </label>
 
@@ -386,25 +398,22 @@ export default function RegisterForm({ onSubmit }: Props) {
         </motion.p>
       )}
 
-      {/* ==================== SUBMIT BUTTON ==================== */}
+      {errors.form && (
+        <p className="flex items-center gap-1 text-xs text-[#dc3545] font-medium">
+          <AlertCircle size={11} strokeWidth={2.5} />
+          {errors.form}
+        </p>
+      )}
+
       <motion.button
         type="submit"
         disabled={loading}
         whileHover={{ y: -3, scale: 1.01 }}
         whileTap={{ scale: 0.98 }}
         transition={{ type: "spring", stiffness: 400, damping: 20 }}
-        className="group relative w-full inline-flex items-center 
-          justify-center gap-2 px-6 py-3.5 rounded-xl 
-          bg-[#227736] text-white text-sm font-bold 
-          shadow-lg shadow-[#227736]/25 
-          hover:bg-[#1c6430] hover:shadow-xl hover:shadow-[#227736]/30
-          disabled:opacity-60 disabled:cursor-not-allowed
-          transition-all duration-300 overflow-hidden"
+        className="group relative w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#227736] text-white text-sm font-bold shadow-lg shadow-[#227736]/25 hover:bg-[#1c6430] hover:shadow-xl hover:shadow-[#227736]/30 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-300 overflow-hidden"
       >
-        {/* Shine sweep */}
-        <span className="absolute inset-0 -translate-x-full 
-          group-hover:translate-x-full transition-transform duration-700 
-          bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+        <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
         {loading ? (
           <>
@@ -424,9 +433,7 @@ export default function RegisterForm({ onSubmit }: Props) {
         )}
       </motion.button>
 
-      {/* ==================== TRUST ROW ==================== */}
-      <div className="flex items-center justify-center gap-3 text-[10px] 
-        text-[#5a6e63] pt-1 flex-wrap">
+      <div className="flex items-center justify-center gap-3 text-[10px] text-[#5a6e63] pt-1 flex-wrap">
         <span className="flex items-center gap-1">
           <ShieldCheck size={11} className="text-[#227736]" />
           Secure
@@ -448,15 +455,13 @@ export default function RegisterForm({ onSubmit }: Props) {
         </span>
       </div>
 
-      {/* ==================== SIGN IN LINK ==================== */}
       <div className="pt-2">
         <div className="relative mb-4">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-[#e2ebe6]" />
           </div>
           <div className="relative flex justify-center">
-            <span className="bg-white px-3 text-[10px] text-[#5a6e63] 
-              font-bold uppercase tracking-wider">
+            <span className="bg-white px-3 text-[10px] text-[#5a6e63] font-bold uppercase tracking-wider">
               Already a member?
             </span>
           </div>
@@ -466,12 +471,7 @@ export default function RegisterForm({ onSubmit }: Props) {
           <motion.div
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.98 }}
-            className="group w-full inline-flex items-center justify-center 
-              gap-2 px-6 py-3 rounded-xl 
-              bg-white text-[#227736] text-sm font-bold 
-              border-2 border-[#e2ebe6] 
-              hover:border-[#227736]/40 hover:bg-[#eaf6ee]
-              transition-all duration-300"
+            className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#227736] text-sm font-bold border-2 border-[#e2ebe6] hover:border-[#227736]/40 hover:bg-[#eaf6ee] transition-all duration-300"
           >
             <Fingerprint size={14} strokeWidth={2.5} />
             Sign in instead

@@ -42,12 +42,16 @@ def chat_endpoint(request: ChatRequest) -> ChatResponse:
         message=request.message,
         use_rag=request.use_rag,
         history=history_dicts,
+        language=request.language,
     )
 
     return ChatResponse(
         reply=result.get("reply", ""),
         sources=result.get("sources", []),
         mode=result.get("mode", "rag" if request.use_rag else "simple"),
+        language=result.get("language", "en"),
+        follow_ups=result.get("follow_ups", []),
+        action_topic=result.get("action_topic"),
     )
 
 
@@ -65,13 +69,9 @@ def chat_status():
 
     return {
         "status": "online",
-        # ✅ Groq keys (renamed from gemini_*)
         "groq_configured": has_groq_key,
         "groq_connected": connectivity.get("connected", False),
         "groq_details": connectivity,
-        # ⚠️ Backward-compat — remove once frontend updated
-        "gemini_configured": has_groq_key,
-        "gemini_connected": connectivity.get("connected", False),
         "model": getattr(settings, "groq_model", "openai/gpt-oss-20b"),
         "vector_store_documents": doc_count,
         "rag_ready": doc_count > 0,

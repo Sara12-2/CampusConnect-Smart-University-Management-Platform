@@ -32,13 +32,12 @@ class Settings(BaseSettings):
     upload_dir: str = str(BACKEND_DIR / "uploads")
     max_upload_size_mb: int = 10
 
-    # AI
+    # AI (Groq LLM + Local ChromaDB Vector Store)
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
-    gemini_api_key: str = ""
     chroma_dir: str = str(BACKEND_DIR / "vector_store")
     ai_model: str = "openai/gpt-oss-20b"
-    embedding_model: str = "gemini-embedding-001"
+    embedding_model: str = "local-tf-hash-768"
 
     # Frontend
     frontend_url: str = "http://localhost:3000"

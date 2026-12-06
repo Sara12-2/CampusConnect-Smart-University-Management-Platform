@@ -18,6 +18,11 @@ from app.services.notice_service import (
     update_notice,
 )
 
+# ✅ Notification imports add karein
+from app.services.notification_service import create_notification
+from app.schemas.notification import NotificationCreate
+from app.models.user import User
+
 
 router = APIRouter(
     prefix="/api/notices",
@@ -71,13 +76,31 @@ def create_new_notice(
     admin: dict = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    # ✅ Pass both author name AND author_id
-    return create_notice(
+    # Notice create karein
+    notice = create_notice(
         db,
         data,
         author=admin["name"],
         author_id=int(admin["id"]),
     )
+
+    # ✅ REAL NOTIFICATION: Saare students ko notification bhejein
+    try:
+        # Sirf students ko filter karein
+        students = db.query(User).filter(User.role == "student").all()
+        
+        for student in students:
+            notif = NotificationCreate(
+                user_id=student.id,
+                title="New Notice Published",
+                message=f"A new notice has been published: {data.title}",
+                link="/student/notices"
+            )
+            create_notification(db, notif)
+    except Exception as e:
+        print(f"Failed to create notification: {e}")
+
+    return notice
 
 
 # ============================================================

@@ -33,10 +33,9 @@ def create_new_notification(
     _: dict = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    # Admin creates a notification for themselves or a specific user
-    # Assuming data has user_id, else default to 1 (Admin)
-    target_user_id = getattr(data, "user_id", 1) 
-    return create_notification(db, data, target_user_id)
+    # ✅ FIX: Pass data object (no more getattr, no default to admin)
+    # user_id is now required in NotificationCreate schema
+    return create_notification(db=db, data=data)
 
 
 @router.patch("/{notification_id}/read", response_model=NotificationResponse)

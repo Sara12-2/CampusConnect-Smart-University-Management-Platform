@@ -80,27 +80,26 @@ def get_notice(db: Session, notice_id: int):
 # ============================================================
 # Create notice
 # ============================================================
-def create_notice(db: Session, data, author: str = "Admin"):
+def create_notice(
+    db: Session,
+    data,
+    author: str = "Admin",
+    author_id: int | None = None,  # ✅ Added author_id parameter
+):
     data = _to_dict(data)
 
     summary = data.get("summary")
     if not summary:
         summary = generate_summary(data["content"])
 
-    # Extract author_id from current_user if passed as name only
-    author_id = data.get("author_id")
+    # ✅ Use provided author_id, or fallback to first admin
     if not author_id:
-        # Fallback — route currently passes only author name.
-        # Notice model requires author_id, so we need to look up or default.
-        # Router should ideally pass admin["id"] — see note below.
         from app.models.user import User
         admin_user = db.query(User).filter(User.role == "admin").first()
         if admin_user:
             author_id = admin_user.id
         else:
-            raise ValueError(
-                "No admin user found. Please create an admin user first."
-            )
+            raise ValueError("No admin user found. Please create an admin user first.")
 
     notice = Notice(
         title=data["title"],
@@ -112,7 +111,7 @@ def create_notice(db: Session, data, author: str = "Admin"):
         deadline=data.get("deadline"),
         category=data.get("category", "general"),
         priority=data.get("priority", "normal"),
-        author_id=author_id,
+        author_id=author_id,  # ✅ Use resolved author_id
         author_name=author,
     )
 

@@ -42,8 +42,8 @@ export default function ItemForm({
           type: initial.type,
           title: initial.title,
           description: initial.description,
-          location: initial.location,
-          date: initial.date,
+          location: initial.location ?? "",
+          date: initial.createdAt.split("T")[0],
           contact: "",
         }
       : emptyForm
@@ -59,14 +59,14 @@ export default function ItemForm({
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (form.title.trim().length < 3) e.title = "Title must be at least 3 characters."; // ✅ English
+    if (form.title.trim().length < 3) e.title = "Title must be at least 3 characters.";
     if (form.description.trim().length < 10)
-      e.description = "Description must be at least 10 characters."; // ✅ English
-    if (form.location.trim().length < 2) e.location = "Location is required."; // ✅ English
-    if (!form.date) e.date = "Please select a date."; // ✅ English
+      e.description = "Description must be at least 10 characters.";
+    if (form.location.trim().length < 2) e.location = "Location is required.";
+    if (!form.date) e.date = "Please select a date.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact) &&
         !/^\+?\d{10,}$/.test(form.contact)) {
-      e.contact = "Please enter a valid email or phone number."; // ✅ English
+      e.contact = "Please enter a valid email or phone number.";
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -97,7 +97,7 @@ export default function ItemForm({
             className="flex items-center gap-2 p-3 rounded-xl bg-[#eaf6ee] border border-[#c8e6d1] text-[#227736] text-sm font-medium"
           >
             <CheckCircle2 size={16} />
-            {initial ? "Item updated successfully!" : "Item reported successfully! Admin will verify it."} {/* ✅ English */}
+            {initial ? "Item updated successfully!" : "Item reported successfully! Admin will verify it."}
           </motion.div>
         )}
       </AnimatePresence>
@@ -137,7 +137,7 @@ export default function ItemForm({
       <Textarea
         label="Description *"
         rows={3}
-        placeholder="Item details, colors, any identifying marks..." // ✅ English
+        placeholder="Item details, colors, any identifying marks..."
         value={form.description}
         onChange={(e) => update("description", e.target.value)}
         error={errors.description}
@@ -226,7 +226,7 @@ export default function ItemForm({
       <div className="flex items-start gap-2 p-3 rounded-xl bg-[#f8faf9] border border-[#e2ebe6]">
         <AlertCircle size={15} className="text-[#E67E22] mt-0.5 shrink-0" />
         <p className="text-xs text-[#5a6e63] leading-relaxed">
-          Provide accurate information so your item can be matched quickly. False reports may result in account suspension. {/* ✅ English */}
+          Provide accurate information so your item can be matched quickly. False reports may result in account suspension.
         </p>
       </div>
 

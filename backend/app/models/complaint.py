@@ -17,10 +17,13 @@ class Complaint(Base):
     status = Column(String(20), default="submitted", nullable=False, index=True)
     priority = Column(String(20), default="normal", nullable=False)
 
-    # ← ADDED: staff assignment
+    # ✅ ADDED: location field (was missing — caused data loss)
+    location = Column(String(255), nullable=True)
+
+    # Staff assignment
     assigned_to = Column(String(100), nullable=True)
 
-    # ← ADDED: images as JSON string (simple for now)
+    # Images as JSON string
     images = Column(Text, nullable=True)
 
     user_id = Column(
