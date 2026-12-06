@@ -69,13 +69,9 @@ def chat_status():
 
     return {
         "status": "online",
-        # ✅ Groq keys (renamed from gemini_*)
         "groq_configured": has_groq_key,
         "groq_connected": connectivity.get("connected", False),
         "groq_details": connectivity,
-        # ⚠️ Backward-compat — remove once frontend updated
-        "gemini_configured": has_groq_key,
-        "gemini_connected": connectivity.get("connected", False),
         "model": getattr(settings, "groq_model", "openai/gpt-oss-20b"),
         "vector_store_documents": doc_count,
         "rag_ready": doc_count > 0,

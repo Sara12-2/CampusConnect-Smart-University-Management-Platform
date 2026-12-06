@@ -515,10 +515,6 @@ def test_groq_connection() -> Dict[str, Any]:
     }
 
 
-# Backwards compatibility alias
-test_gemini_connection = test_groq_connection
-
-
 def _call_groq_rest(messages: List[Dict[str, str]], api_key: str) -> Optional[str]:
     """Call Groq chat completions endpoint via REST."""
     candidate_models = [
