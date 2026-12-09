@@ -1,157 +1,290 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
 from sqlalchemy.orm import Session
+from sqlalchemy import case
+from typing import List
+import json
 
 from app.database import get_db
-from app.routers.auth import get_current_user, require_admin
-from app.schemas.complaint import (
-    ComplaintCreate,
-    ComplaintResponse,
-    ComplaintUpdate,
-)
-from app.services.complaint_service import (
-    create_complaint,
-    delete_complaint,
-    get_complaint,
-    list_complaints,
-    update_complaint,
-)
+# 👇 Circular import se bachne ke liye direct file se import karein
+from app.models.complaint import Complaint
+from app.models.user import User
+from app.models.staff import Staff
+from app.schemas.complaint import ComplaintCreate, ComplaintResponse, ComplaintUpdate
+from app.routers.auth import get_current_user
+from app.services.ai_service import detect_complaint_priority
+import logging
 
-# ✅ Notification imports add karein
-from app.services.notification_service import create_notification
-from app.schemas.notification import NotificationCreate
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/complaints",
-    tags=["Complaints"],
+    tags=["Complaints"]
 )
 
-
 # ============================================================
-# List complaints
+# CREATE COMPLAINT (With AI Priority Detection & Auto-Assign)
 # ============================================================
-@router.get("", response_model=list[ComplaintResponse])
-def get_complaints(
-    status_filter: str | None = Query(default=None, alias="status"),
-    category: str | None = Query(default=None),
-    search: str | None = Query(default=None),
-    user: dict = Depends(get_current_user),
+@router.post("/", response_model=ComplaintResponse, status_code=status.HTTP_201_CREATED)
+async def create_complaint(
+    complaint: ComplaintCreate, 
+    background_tasks: BackgroundTasks, 
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    student_id = None
-    if user["role"] != "admin":
-        student_id = int(user["id"])
+    try:
+        # 1. AI se priority detect karein
+        priority = detect_complaint_priority(complaint.title, complaint.description)
+        
+        # 2. ✅ AUTO-ASSIGN LOGIC START ✅
+        category_to_role_map = {
+            "wifi": "Network Admin",
+            "lab": "IT Support",
+            "classroom": "Maintenance",
+            "furniture": "Maintenance",
+            "electricity": "Electrician",
+            "other": "Maintenance" # Default
+        }
 
-    return list_complaints(
-        db,
-        student_id=student_id,
-        status=status_filter,
-        category=category,
-        search=search,
-    )
+        comp_category = complaint.category.lower() if complaint.category else "other"
+        target_role = category_to_role_map.get(comp_category, "Maintenance")
+
+        staff = db.query(Staff).filter(
+            Staff.role == target_role,
+            Staff.is_active == True
+        ).first()
+
+        assigned_staff_name = None
+        initial_status = "submitted"
+
+        if staff:
+            assigned_staff_name = staff.name
+            initial_status = "assigned"
+        # ✅ AUTO-ASSIGN LOGIC END ✅
+        
+        # 3. Nayi complaint create karein
+        new_complaint = Complaint(
+            title=complaint.title,
+            description=complaint.description,
+            category=complaint.category,
+            priority=priority, 
+            user_id=current_user.get("id"), 
+            status=initial_status,
+            assigned_to=assigned_staff_name,
+            location=complaint.location,
+            images=json.dumps(complaint.images) if complaint.images else None
+        )
+        
+        db.add(new_complaint)
+        db.commit()
+        db.refresh(new_complaint)
+
+        if priority == "high":
+            logger.info(f"High priority complaint created by user {current_user.get('id')}")
+
+        # 4. Response return karein
+        return {
+            "id": new_complaint.id,
+            "title": new_complaint.title,
+            "description": new_complaint.description,
+            "category": new_complaint.category,
+            "status": new_complaint.status,
+            "priority": getattr(new_complaint, "priority", "medium"),
+            "studentId": new_complaint.user_id,
+            "studentName": current_user.get("name", "Student"),
+            "createdAt": new_complaint.created_at,
+            "updatedAt": new_complaint.updated_at,
+            "assignedTo": new_complaint.assigned_to,
+            "images": complaint.images,
+            "location": new_complaint.location
+        }
+
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error creating complaint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create complaint: {str(e)}"
+        )
 
 
 # ============================================================
-# Get single complaint
+# GET COMPLAINTS (List)
+# ============================================================
+@router.get("/", response_model=List[ComplaintResponse])
+def get_complaints(
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        if current_user.get("role") == "admin":
+            priority_order = case(
+                (Complaint.priority == 'high', 1),
+                (Complaint.priority == 'medium', 2),
+                (Complaint.priority == 'low', 3),
+                else_=4
+            )
+            complaints_db = db.query(Complaint).order_by(
+                priority_order, 
+                Complaint.created_at.desc()
+            ).all()
+        else:
+            complaints_db = db.query(Complaint).filter(
+                Complaint.user_id == current_user.get("id")
+            ).order_by(Complaint.created_at.desc()).all()
+
+        result = []
+        for c in complaints_db:
+            parsed_images = []
+            if c.images:
+                try:
+                    parsed_images = json.loads(c.images)
+                except:
+                    parsed_images = []
+
+            student_name = c.user.name if c.user else "Unknown Student"
+            
+            result.append({
+                "id": c.id,
+                "title": c.title,
+                "description": c.description,
+                "category": c.category,
+                "status": c.status,
+                "priority": getattr(c, "priority", "medium"),
+                "studentId": c.user_id,
+                "studentName": student_name,
+                "createdAt": c.created_at, 
+                "updatedAt": c.updated_at, 
+                "assignedTo": c.assigned_to,
+                "images": parsed_images,
+                "location": getattr(c, "location", None)
+            })
+            
+        return result
+        
+    except Exception as e:
+        logger.error(f"Error fetching complaints: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch complaints: {str(e)}"
+        )
+
+
+# ============================================================
+# GET SINGLE COMPLAINT (Details Page ke liye)
 # ============================================================
 @router.get("/{complaint_id}", response_model=ComplaintResponse)
 def get_single_complaint(
     complaint_id: int,
-    user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(get_current_user)
 ):
-    complaint = get_complaint(db, complaint_id)
-
-    if not complaint:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Complaint not found",
-        )
-
-    if user["role"] != "admin":
-        owner_id = complaint.get("studentId")
-        if owner_id is None or int(owner_id) != int(user["id"]):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied",
-            )
-
-    return complaint
-
-
-# ============================================================
-# Create complaint
-# ============================================================
-@router.post("", response_model=ComplaintResponse)
-def create_new_complaint(
-    data: ComplaintCreate,
-    user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    complaint = create_complaint(db, data, user)
-
-    # ✅ REAL NOTIFICATION: Student ko notification bhejein
     try:
-        notif = NotificationCreate(
-            user_id=int(user["id"]),
-            title="Complaint Submitted Successfully",
-            message=f"Your complaint '{data.title}' has been submitted. We will look into it shortly.",
-            link="/student/complaints"
-        )
-        create_notification(db, notif)
-    except Exception as e:
-        print(f"Failed to create notification: {e}")
+        complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+        
+        if not complaint:
+            raise HTTPException(status_code=404, detail="Complaint not found")
 
-    return complaint
+        # Security Check: Student sirf apni complaint dekh sakta hai
+        if current_user.get("role") != "admin" and complaint.user_id != current_user.get("id"):
+            raise HTTPException(status_code=403, detail="Not authorized to view this complaint")
+
+        parsed_images = []
+        if complaint.images:
+            try:
+                parsed_images = json.loads(complaint.images)
+            except:
+                parsed_images = []
+
+        student_name = complaint.user.name if complaint.user else "Unknown Student"
+
+        return {
+            "id": complaint.id,
+            "title": complaint.title,
+            "description": complaint.description,
+            "category": complaint.category,
+            "status": complaint.status,
+            "priority": getattr(complaint, "priority", "medium"),
+            "studentId": complaint.user_id,
+            "studentName": student_name,
+            "createdAt": complaint.created_at,
+            "updatedAt": complaint.updated_at,
+            "assignedTo": complaint.assigned_to,
+            "images": parsed_images,
+            "location": getattr(complaint, "location", None)
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching single complaint: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch complaint: {str(e)}"
+        )
 
 
 # ============================================================
-# Update complaint (admin only)
+# UPDATE COMPLAINT (Status / Assign)
 # ============================================================
 @router.put("/{complaint_id}", response_model=ComplaintResponse)
-def edit_complaint(
+def update_complaint(
     complaint_id: int,
-    data: ComplaintUpdate,
-    admin: dict = Depends(require_admin),
+    update_data: ComplaintUpdate,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    complaint = update_complaint(db, complaint_id, data)
+    complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
     if not complaint:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Complaint not found",
-        )
+        raise HTTPException(status_code=404, detail="Complaint not found")
 
-    # ✅ REAL NOTIFICATION: Agar status change hua ho to student ko notification bhejein
-    if data.status:
-        try:
-            target_user_id = complaint.get("studentId")
-            if target_user_id:
-                notif = NotificationCreate(
-                    user_id=int(target_user_id),
-                    title="Complaint Status Updated",
-                    message=f"Your complaint status has been changed to '{data.status}'.",
-                    link="/student/complaints"
-                )
-                create_notification(db, notif)
-        except Exception as e:
-            print(f"Failed to create notification: {e}")
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized to update complaints")
 
-    return complaint
+    if update_data.status is not None:
+        complaint.status = update_data.status
+    if update_data.assignedTo is not None:
+        complaint.assigned_to = update_data.assignedTo
+
+    db.commit()
+    db.refresh(complaint)
+    
+    student_name = complaint.user.name if complaint.user else "Unknown Student"
+    return {
+        "id": complaint.id,
+        "title": complaint.title,
+        "description": complaint.description,
+        "category": complaint.category,
+        "status": complaint.status,
+        "priority": getattr(complaint, "priority", "medium"),
+        "studentId": complaint.user_id,
+        "studentName": student_name,
+        "createdAt": complaint.created_at, 
+        "updatedAt": complaint.updated_at, 
+        "assignedTo": complaint.assigned_to,
+        "images": json.loads(complaint.images) if complaint.images else [],
+        "location": getattr(complaint, "location", None)
+    }
 
 
 # ============================================================
-# Delete complaint (admin only)
+# DELETE COMPLAINT (Admin Only)
 # ============================================================
-@router.delete("/{complaint_id}")
-def remove_complaint(
+@router.delete("/{complaint_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_complaint(
     complaint_id: int,
-    _: dict = Depends(require_admin),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
-    deleted = delete_complaint(db, complaint_id)
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Complaint not found",
-        )
-    return {"message": "Complaint deleted successfully"}
+    # Check karein ke user admin hai
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Only admins can delete complaints")
+
+    # Complaint dhoondein
+    complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+
+    # Delete karein
+    db.delete(complaint)
+    db.commit()
+    return None

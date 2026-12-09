@@ -1,8 +1,7 @@
 """CampusConnect AI Service.
 
-Integrates with Groq API to provide intelligent, friendly, bilingual
-(English and Roman Urdu) chat capabilities with strict university
-domain knowledge and RAG grounding.
+Integrates with Groq API to provide intelligent, friendly English-only
+chat capabilities with strict university domain knowledge and RAG grounding.
 """
 
 import os
@@ -17,7 +16,7 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 # ============================================================
-# STANDARD REPLIES (BILINGUAL: ENGLISH & ROMAN URDU - NO EMOJIS)
+# STANDARD REPLIES (ENGLISH ONLY - NO EMOJIS)
 # ============================================================
 
 IDENTITY_REPLY_EN = (
@@ -33,28 +32,9 @@ IDENTITY_REPLY_EN = (
     "How can I help you today?"
 )
 
-IDENTITY_REPLY_UR = (
-    "Assalam-o-Alaikum! Main CampusConnect Assistant hoon, CampusConnect — "
-    "Smart University Management Platform ka official AI guide.\n\n"
-    "Main university students, faculty, aur staff ki madad ke liye hoon. "
-    "Main aapko in cheezon mein guide kar sakta hoon:\n\n"
-    "- **Smart Notice Board:** Official notices, exam schedules, deadlines, aur summaries.\n"
-    "- **Complaints & Grievances:** Wi-Fi, bijli, lab equipment, ya maintenance ki complaint darj aur track karna.\n"
-    "- **Lost & Found:** Gumshuda cheezon ki report karna aur verified ownership claim submit karna.\n"
-    "- **Scholarships & Financial Aid:** Merit aur need-based scholarship criteria, CGPA rules, aur last dates.\n"
-    "- **University Guidelines:** Campus policies, office timings, aur department contact numbers.\n\n"
-    "Aaj main aapki kya madad kar sakta hoon?"
-)
-
-# ✅ FIX: Multiple greeting variants (how are you, good morning, etc.)
 GREETING_REPLY_EN = (
     "Hello! Welcome to CampusConnect. How can I assist you today with notices, "
     "complaints, lost & found items, scholarships, or campus policies?"
-)
-
-GREETING_REPLY_UR = (
-    "Assalam-o-Alaikum! CampusConnect mein khush aamdeed. Aaj main aapki notices, "
-    "complaints, lost & found, scholarships, ya campus policies ke baare mein kya madad kar sakta hoon?"
 )
 
 HOW_ARE_YOU_REPLY_EN = (
@@ -62,26 +42,12 @@ HOW_ARE_YOU_REPLY_EN = (
     "with CampusConnect — notices, complaints, lost & found, or scholarships?"
 )
 
-HOW_ARE_YOU_REPLY_UR = (
-    "Main bilkul theek hoon, shukriya poochne ke liye! "
-    "Aaj main CampusConnect ke baare mein — notices, complaints, lost & found, "
-    "ya scholarships — kya madad kar sakta hoon?"
-)
-
 GOOD_MORNING_REPLY_EN = (
     "Good morning! Welcome to CampusConnect. How can I help you today?"
 )
 
-GOOD_MORNING_REPLY_UR = (
-    "Subah bakhair! CampusConnect mein khush aamdeed. Aaj kya madad chahiye?"
-)
-
 GOOD_EVENING_REPLY_EN = (
     "Good evening! Welcome to CampusConnect. How can I help you today?"
-)
-
-GOOD_EVENING_REPLY_UR = (
-    "Shaam bakhair! CampusConnect mein khush aamdeed. Aaj kya madad chahiye?"
 )
 
 OUT_OF_SCOPE_REPLY_EN = (
@@ -94,18 +60,8 @@ OUT_OF_SCOPE_REPLY_EN = (
     "Please feel free to ask questions related to these university topics, or contact the university office for further assistance."
 )
 
-OUT_OF_SCOPE_REPLY_UR = (
-    "Maaf kijiye, mere paas is topic ki maloomat nahi hain. Main sirf CampusConnect aur university se mutaliq sawalon ke jawab de sakta hoon:\n\n"
-    "- **Smart Notice Board:** Official announcements, exam schedules, deadlines, aur campus events.\n"
-    "- **Complaints & Grievances:** Wi-Fi, electricity, lab, aur maintenance ki complaints darj aur track karna.\n"
-    "- **Lost & Found:** Gumshuda cheezon ki report karna aur mili hui cheez claim karna.\n"
-    "- **Scholarships & Financial Aid:** Merit aur need-based criteria, CGPA requirements, aur deadlines.\n"
-    "- **University Information:** Campus policies, office timings, administration, aur contact numbers.\n\n"
-    "Baraye mehrbani university se mutaliq koi sawal puchein ya mazeed madad ke liye university office se rabta karein."
-)
-
 NON_ENGLISH_REJECT_REPLY = (
-    "Please ask your question in English or Roman Urdu. CampusConnect Assistant supports English and Roman Urdu."
+    "Please ask your question in English. CampusConnect Assistant accepts inquiries strictly in English."
 )
 
 
@@ -133,14 +89,8 @@ UNIVERSITY_WHITELIST = [
     "administration", "entrance", "contact", "contacts", "details", "update",
     "policy", "policies", "rule", "rules", "regulation", "regulations",
     "phone", "number", "helpline", "email", "emergency", "clinic", "hotline",
-    # Roman Urdu university keywords
-    "imtihan", "imtehan", "imtihanat", "shikayat", "shikayaat", "wazifa",
-    "wazaif", "gumshuda", "auqat", "rabta", "hazri", "kitab", "kitaab",
-    "kitabein", "dakhla", "chutti", "chuttiyan", "challan", "bijli",
-    "parhai", "masla", "maslay", "dastar", "dafatar", "daftar", "feesein",
     "midterm", "finals", "datesheet", "plagiarism", "turnitin", "cleanliness",
-    # ✅ FIX: More common university-related words
-    "bottle", "wallet", "phone", "keys", "bag", "id", "mobile", "laptop",
+    "bottle", "wallet", "keys", "bag", "id", "mobile", "laptop",
     "professor", "instructor", "class", "room", "block", "building",
     "marks", "transcript", "result", "holiday", "vacation", "leave", "break",
     "canteen", "cafeteria", "food", "transport", "bus", "security",
@@ -153,58 +103,9 @@ UNIVERSITY_WHITELIST = [
 # LANGUAGE & QUERY CLASSIFIERS
 # ============================================================
 
-def detect_language(text: str) -> str:
-    """Detect whether user query is in Roman Urdu or English."""
-    if is_roman_urdu(text):
-        return "roman_urdu"
-    return "en"
-
-
 def resolve_response_language(text: str, preferred_language: str = "auto") -> str:
-    """✅ FIX: Auto-detect language instead of always returning English."""
-    if preferred_language in ("en", "roman_urdu"):
-        return preferred_language
-    return detect_language(text)
-
-
-def is_roman_urdu(text: str) -> bool:
-    """Detects whether user is asking in Roman Urdu or Urdu script."""
-    if not text:
-        return False
-    if re.search(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]", text):
-        return True
-    cleaned = re.sub(r"[^\w\s]", " ", text.lower())
-    words = set(cleaned.split())
-
-    strong_indicators = [
-        "kya", "kia", "kaise", "kese", "kaisa", "kesa", "kaisay", "kesay",
-        "kyun", "kyu", "kyn", "kahan", "kidhar", "kab", "kon", "kaun",
-        "konsa", "konsi", "konse", "batao", "batayein", "bataye", "bataiye",
-        "btao", "btain", "batana", "chahiye", "chahye", "mujhe", "mjhe", "mjy",
-        "hamara", "humara", "hamari", "shikayat", "shikayaat", "wazifa", "wazaif",
-        "gumshuda", "rabta", "auqat", "masla", "maslay", "masail",
-        "karein", "karen", "sakte", "saktay", "sakta", "sakti",
-        "parhai", "dakhla", "chutti", "chuttiyan", "samjhao", "karo", "kijiye", "dijiye"
-    ]
-    for ind in strong_indicators:
-        if ind in words:
-            return True
-
-    particles = [
-        "hai", "hain", "hyn", "hy", "hoon", "hun", "tha", "thi", "thay",
-        "hoga", "hogi", "honge", "hongay", "mera", "meri", "mere", "meray",
-        "tera", "teri", "tere", "teray", "apna", "apne", "apni", "aapna", "aapne", "aapni",
-        "uska", "uski", "unka", "unki", "inka", "iski", "aap", "tum",
-        "karna", "karta", "karti", "karte", "kartay", "karun", "karu",
-        "nahi", "nhi", "nahin", "mat", "bhi", "bhe", "wale", "wali", "wala", "walay",
-        "baare", "bare", "baray", "ke", "ki", "ko", "se", "sy", "mein", "mai", "ka", "kitna", "kitne"
-    ]
-    particle_count = sum(1 for p in particles if p in words)
-    if particle_count >= 2:
-        return True
-    if particle_count == 1 and len(words) <= 5:
-        return True
-    return False
+    """FORCE English as the only response language."""
+    return "en"
 
 
 def is_refusal_or_non_english(reply_text: str) -> bool:
@@ -243,58 +144,52 @@ def is_identity_query(text: str) -> bool:
         "tell me about you", "about yourself", "introduce yourself",
         "introduction", "what can you do", "what do you do",
         "who created you", "what is your name", "your name",
-        "tum kon ho", "tum kaun ho", "aap kon ho", "aap kon hain",
-        "aap kaun hain", "apna taaruf", "tum kya kar sakte ho",
-        "aap kya kar sakte hain", "tumhara naam kya hai", "aapka naam kya hai",
     ]
     return any(p in cleaned for p in identity_phrases)
 
 
 def is_how_are_you_query(text: str) -> bool:
-    """✅ NEW: Detect 'how are you' type queries separately."""
+    """Detect 'how are you' type queries separately."""
     if not text:
         return False
     t = text.lower().strip()
     cleaned = re.sub(r"[^\w\s]", " ", t)
     phrases = [
         "how are you", "how r u", "how do you do",
-        "kya haal hai", "kya haal", "kaise ho", "kaise hain",
-        "kaisi ho", "kaisi hain", "aap kaise hain", "tum kaise ho",
     ]
     return any(p in cleaned for p in phrases)
 
 
 def is_good_morning_query(text: str) -> bool:
-    """✅ NEW: Detect 'good morning' type queries."""
+    """Detect 'good morning' type queries."""
     if not text:
         return False
     t = text.lower().strip()
-    return any(p in t for p in ["good morning", "subah bakhair", "morning"])
+    return any(p in t for p in ["good morning", "morning"])
 
 
 def is_good_evening_query(text: str) -> bool:
-    """✅ NEW: Detect 'good evening' type queries."""
+    """Detect 'good evening' type queries."""
     if not text:
         return False
     t = text.lower().strip()
-    return any(p in t for p in ["good evening", "shaam bakhair", "good night", "evening"])
+    return any(p in t for p in ["good evening", "good night", "evening"])
 
 
 def is_greeting_query(text: str) -> bool:
-    """Check if query is a simple greeting in English or Roman Urdu."""
+    """Check if query is a simple greeting in English."""
     if not text:
         return False
     t = text.lower().strip()
     cleaned = re.sub(r"[^\w\s]", " ", t)
     tokens = cleaned.split()
     if len(tokens) <= 6:
-        greeting_words = {"hi", "hello", "hey", "greetings", "salam", "salaam", "assalam", "aoa", "assalamualaikum"}
+        greeting_words = {"hi", "hello", "hey", "greetings"}
         if set(tokens).intersection(greeting_words):
             return True
         greeting_phrases = [
             "good morning", "good afternoon", "good evening", "good night",
-            "how are you", "assalam o alaikum", "salam alaikum", "kya haal hai",
-            "kaise ho", "kaise hain", "subah bakhair", "shaam bakhair",
+            "how are you"
         ]
         if any(p in cleaned for p in greeting_phrases):
             return True
@@ -351,44 +246,37 @@ def is_university_query(text: str) -> bool:
 
 
 def get_identity_message(language: str = "en") -> str:
-    """Returns identity message in English or Roman Urdu."""
-    return IDENTITY_REPLY_UR if language == "roman_urdu" else IDENTITY_REPLY_EN
+    """Returns identity message in English."""
+    return IDENTITY_REPLY_EN
 
 
 def get_greeting_message(text: str = "", language: str = "en") -> str:
-    """✅ FIX: Returns appropriate greeting based on sub-type."""
-    if language == "roman_urdu":
-        if is_how_are_you_query(text):
-            return HOW_ARE_YOU_REPLY_UR
-        if is_good_morning_query(text):
-            return GOOD_MORNING_REPLY_UR
-        if is_good_evening_query(text):
-            return GOOD_EVENING_REPLY_UR
-        return GREETING_REPLY_UR
-    else:
-        if is_how_are_you_query(text):
-            return HOW_ARE_YOU_REPLY_EN
-        if is_good_morning_query(text):
-            return GOOD_MORNING_REPLY_EN
-        if is_good_evening_query(text):
-            return GOOD_EVENING_REPLY_EN
-        return GREETING_REPLY_EN
+    """Returns appropriate greeting based on sub-type."""
+    if is_how_are_you_query(text):
+        return HOW_ARE_YOU_REPLY_EN
+    if is_good_morning_query(text):
+        return GOOD_MORNING_REPLY_EN
+    if is_good_evening_query(text):
+        return GOOD_EVENING_REPLY_EN
+    return GREETING_REPLY_EN
 
 
 def get_out_of_scope_message(message: str = "", language: str = "en") -> str:
-    """Returns out-of-scope response in English or Roman Urdu."""
-    return OUT_OF_SCOPE_REPLY_UR if language == "roman_urdu" else OUT_OF_SCOPE_REPLY_EN
+    """Returns out-of-scope response in English."""
+    return OUT_OF_SCOPE_REPLY_EN
 
 
 # ============================================================
-# SYSTEM PROMPTS (ENGLISH & ROMAN URDU)
+# SYSTEM PROMPT (ENGLISH ONLY)
 # ============================================================
 
 SYSTEM_PROMPT = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
 Your mission is to assist university students, teachers, and staff with kindness, accuracy, and professionalism.
 
-LANGUAGE RULE:
-- Respond strictly and clearly in English ONLY.
+CRITICAL LANGUAGE RULE:
+- You MUST respond strictly in clear, professional ENGLISH ONLY.
+- DO NOT respond in Roman Urdu, Hindi, Arabic, or any other language.
+- If the user asks a question in Roman Urdu or any other language, politely reply: "{NON_ENGLISH_REJECT_REPLY}"
 
 Capabilities & Personality:
 1. Tone: Professional, respectful, and helpful.
@@ -413,26 +301,6 @@ CRITICAL KNOWLEDGE RULES:
 - NEVER invent specific dates, exam schedules, CGPA thresholds, phone numbers, fine amounts, or numerical facts.
 - If the user asks anything OUT OF CONTEXT (news, weather, movies, cricket, politics), respond with:
   "{OUT_OF_SCOPE_REPLY_EN}"
-"""
-
-SYSTEM_PROMPT_ROMAN_URDU = f"""You are CampusConnect Assistant, the official AI guide for CampusConnect — Smart University Management Platform.
-Your mission is to assist Pakistani university students, teachers, and staff with kindness, accuracy, and professionalism.
-
-CRITICAL LANGUAGE RULE:
-- Respond strictly in clear, natural, respectful **Roman Urdu** (Urdu written in English/Latin alphabet).
-- NEVER write in Arabic/Urdu script.
-- STRICTLY DO NOT USE ANY EMOJIS.
-
-FORMATTING RULES:
-- Use **bold** text for important keywords.
-- Structure answers using bullet points or numbered lists.
-
-CRITICAL KNOWLEDGE RULES:
-- When RAG context is provided, translate and explain those facts accurately in Roman Urdu.
-- If context is incomplete, provide general guidance.
-- NEVER invent specific dates, CGPA, phone numbers, or numerical facts.
-- If the question is unrelated (cricket, weather, politics, movies), respond with:
-  "{OUT_OF_SCOPE_REPLY_UR}"
 """
 
 
@@ -565,23 +433,25 @@ def generate_chat_response(
     system_instruction: Optional[str] = None,
     language: str = "auto",
 ) -> str:
-    """Generate a bilingual (English or Roman Urdu) chat response using Groq API."""
+    """Generate an English-only chat response using Groq API."""
     user_query = (prompt or "").strip()
     if not user_query:
         return "Please enter a question or message."
 
-    resp_lang = resolve_response_language(user_query, language)
+    # Force English Language
+    resp_lang = "en"
+    
     active_system_prompt = (
         system_instruction
         if system_instruction is not None
-        else (SYSTEM_PROMPT_ROMAN_URDU if resp_lang == "roman_urdu" else SYSTEM_PROMPT)
+        else SYSTEM_PROMPT
     )
 
     # 1. Identity / Introduction Queries
     if is_identity_query(user_query):
         return get_identity_message(resp_lang)
 
-    # 2. Greeting Queries (✅ FIX: pass text for sub-type detection)
+    # 2. Greeting Queries
     if is_greeting_query(user_query) and not context:
         return get_greeting_message(user_query, resp_lang)
 
@@ -603,11 +473,7 @@ def generate_chat_response(
     ]
 
     if context:
-        lang_hint = (
-            "Respond strictly in clear Roman Urdu (Latin script, no emojis) based on this official context."
-            if resp_lang == "roman_urdu"
-            else "Respond in clear English (no emojis) based on this official context."
-        )
+        lang_hint = "Respond in clear English (no emojis) based on this official context."
         messages.append({
             "role": "system",
             "content": (
@@ -705,38 +571,23 @@ def generate_summary(content: str) -> str:
 
 
 def _fallback_offline_response(message: str, context: str = "", language: str = "en") -> str:
-    """Bilingual fallback when API is unreachable or key is missing."""
+    """English-only fallback when API is unreachable or key is missing."""
     user_query = (message or "").strip()
     m = user_query.lower()
-    is_ur = language == "roman_urdu"
 
     if is_identity_query(user_query):
         return get_identity_message(language)
 
-    # ✅ FIX: Pass text for sub-type greeting
     if is_greeting_query(user_query):
         return get_greeting_message(user_query, language)
 
     if is_out_of_domain(user_query) or (not context and not is_university_query(user_query)):
         return get_out_of_scope_message(user_query, language)
 
-    if any(k in m for k in ["thank", "thanks", "shukriya", "meharbani", "mehrbani"]):
-        return (
-            "Aapka shukriya! Agar CampusConnect ke baare mein aur koi madad chahiye to zaroor puchein."
-            if is_ur
-            else "You're welcome! Feel free to ask if you need any more help with CampusConnect."
-        )
+    if any(k in m for k in ["thank", "thanks"]):
+        return "You're welcome! Feel free to ask if you need any more help with CampusConnect."
 
-    if any(k in m for k in ["complaint", "problem", "lodge", "issue", "shikayat", "masla", "wifi", "wi-fi", "bijli"]):
-        if is_ur:
-            return (
-                "Complaint darj karne ka tareeqa:\n\n"
-                "1. Apne Student Dashboard mein **Complaints** section kholein.\n"
-                "2. **New Complaint** button par click karein.\n"
-                "3. Category select karein (Wi-Fi, Electricity, Lab, ya Maintenance).\n"
-                "4. Maslay ki detail likhein, optional photo lagayein, aur submit kar dein.\n\n"
-                "Aap apne dashboard par live status track kar sakte hain."
-            )
+    if any(k in m for k in ["complaint", "problem", "lodge", "issue", "wifi", "wi-fi", "electricity"]):
         return (
             "To submit a complaint:\n\n"
             "1. Go to the **Complaints** section in your Student Dashboard.\n"
@@ -746,14 +597,7 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
             "You can track live status on your dashboard."
         )
 
-    if any(k in m for k in ["lost", "found", "claim", "gumshuda", "gum"]):
-        if is_ur:
-            return (
-                "Lost & Found istemal karne ka tareeqa:\n\n"
-                "1. Sidebar mein **Lost & Found** section kholein.\n"
-                "2. **Report Item** par click karein.\n"
-                "3. Mili hui cheez claim karne ke liye **Claim This Item** par click karein aur proof of ownership submit karein."
-            )
+    if any(k in m for k in ["lost", "found", "claim"]):
         return (
             "For Lost & Found:\n\n"
             "1. Open the **Lost & Found** section in the sidebar.\n"
@@ -761,60 +605,36 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
             "3. To claim a found item, click **Claim This Item** with proof of ownership."
         )
 
-    if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet", "imtihan", "imtehan"]):
-        if is_ur:
-            return (
-                "Examination schedule aur date sheets **Notice Board** par publish ki jati hain. "
-                "Apne Student Dashboard ke Notice Board section mein latest announcements check karein. "
-                "Imtihan mein original student ID card aur fee clearance lazmi hai."
-            )
+    if any(k in m for k in ["exam", "notice", "schedule", "dates", "announcement", "midterm", "final", "date sheet", "datesheet"]):
         return (
             "Examination schedules and date sheets are published on the **Notice Board**. "
             "Check the Notice Board in your Student Dashboard for latest announcements. "
             "Bring your original student ID card and ensure fee clearance before exams."
         )
 
-    if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession", "wazifa", "wazaif"]):
-        if is_ur:
-            return (
-                "Scholarship ki tafseelat **Notice Board** aur **Student Affairs** office se hasil karein. "
-                "Aap apne dashboard ke Notice Board section mein latest scholarship announcements dekh sakte hain."
-            )
+    if any(k in m for k in ["scholarship", "financial aid", "merit", "fee concession"]):
         return (
             "Scholarship details are available on the **Notice Board** and through the **Student Affairs** office. "
             "Check the Notice Board section in your dashboard for latest scholarship announcements."
         )
 
     if any(k in m for k in ["profile", "account", "password", "settings"]):
-        if is_ur:
-            return (
-                "Apna profile update karne ke liye Student Dashboard mein login karein, **Profile** section kholein, "
-                "details edit karein, aur **Save Changes** par click karein."
-            )
         return (
             "To update your profile, log into your dashboard, navigate to the **Profile** or **Settings** section, "
             "update your details, and click **Save Changes**."
         )
 
-    if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block", "auqat", "daftar", "contact", "helpline", "rabta"]):
-        if is_ur:
-            return (
-                "University Office timings aur contact numbers ke liye **Notice Board** ya administration office se rabta karein."
-            )
+    if any(k in m for k in ["office", "timing", "timings", "hours", "administration", "admin block", "contact", "helpline"]):
         return (
             "For university office timings and contact numbers, refer to the **Notice Board** or contact the administration office directly."
         )
 
-    if any(k in m for k in ["attendance", "hazri", "policy", "rules", "library", "kitab"]):
-        if is_ur:
-            return (
-                "Campus policies aur rules ke liye **Notice Board** ya administration office se rabta karein."
-            )
+    if any(k in m for k in ["attendance", "policy", "rules", "library"]):
         return (
             "For campus policies and rules, refer to the **Notice Board** or contact the administration office."
         )
 
-    if not is_ur and context and len(context) > 20 and is_university_query(user_query):
+    if context and len(context) > 20 and is_university_query(user_query):
         sections = context.split("\n\n")
         query_words = set(re.findall(r"\w+", m)) - {"what", "is", "the", "how", "do", "i"}
         best_section = None
@@ -827,3 +647,158 @@ def _fallback_offline_response(message: str, context: str = "", language: str = 
             return f"{best_section}\n\n(Note: Generated from verified CampusConnect knowledge base)."
 
     return get_out_of_scope_message(user_query, language)
+
+# ============================================================
+# COMPLAINT PRIORITY DETECTION (AI)
+# ============================================================
+
+def detect_complaint_priority(title: str, description: str) -> str:
+    """
+    AI use karke complaint ki priority detect karta hai.
+    Returns: "high", "medium", or "low"
+    """
+    prompt = f"""
+    You are an AI assistant for a University Complaint Management System.
+    Analyze the following complaint and determine its priority.
+    
+    Complaint Title: {title}
+    Description: {description}
+    
+    Priority Rules:
+    - HIGH: Safety hazards, electricity failures, water leaks, broken structures (e.g., roof falling, live wires, no water).
+    - MEDIUM: Wi-Fi issues, broken furniture, lab equipment not working.
+    - LOW: Cosmetic issues, minor requests, general feedback.
+    
+    Return ONLY one word: "high", "medium", or "low". Do not add any explanation or punctuation.
+    """
+    api_key = _get_api_key()
+    if not api_key:
+        return "medium" # Fallback if API key missing
+
+    try:
+        # Direct REST call using Groq
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        payload = {
+            "model": _get_model_name(),
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.1,
+            "max_tokens": 10,
+        }
+        req_data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=req_data,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            if response.status == 200:
+                resp_json = json.loads(response.read().decode("utf-8"))
+                content = resp_json.get("choices", [{}])[0].get("message", {}).get("content", "").strip().lower()
+                if content in ["high", "medium", "low"]:
+                    return content
+    except Exception as e:
+        logger.error(f"Priority detection error: {e}")
+    
+    return "medium"
+
+# ============================================================
+# LOST & FOUND CLAIM VERIFICATION (AI)
+# ============================================================
+
+def verify_claim_ownership(item_title: str, item_desc: str, claim_desc: str) -> bool:
+    """
+    AI se check karwata hai ke student ka claim valid (strong) hai ya nahi.
+    Returns: True (Strong Claim) ya False (Weak Claim)
+    """
+    api_key = _get_api_key()
+    
+    # Agar API key nahi hai, to fallback (Keyword matching) use karein
+    if not api_key:
+        print(" WARNING: GROQ_API_KEY missing. Using Keyword Matching Fallback.")
+        return _fallback_verify_claim(item_title, item_desc, claim_desc)
+
+    # 👇 YEH PROMPT AB SUPER STRICT HAI 👇
+    prompt = f"""
+    You are a strict AI security system for a University Lost & Found.
+    Your job is to compare the ORIGINAL REPORT with the STUDENT'S CLAIM and decide if the student is the true owner.
+
+    ORIGINAL REPORT:
+    Title: {item_title}
+    Description: {item_desc}
+
+    STUDENT'S CLAIM:
+    "{claim_desc}"
+
+    STRICT VERIFICATION RULES:
+    1. DO NOT approve just because the student mentions the item name (e.g., "It is my USB", "This is my wallet").
+    2. The claim MUST contain at least one SPECIFIC, UNIQUE detail that exactly matches the ORIGINAL REPORT (e.g., color, scratch, sticker, contents inside, name on ID).
+    3. If the claim is generic (e.g., "I lost this", "It's mine"), reply "WEAK".
+    4. ONLY reply "STRONG" if the claim proves the student knows hidden details about the item.
+
+    Output ONLY one word: "STRONG" or "WEAK".
+    """
+    
+    try:
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        payload = {
+            "model": _get_model_name(),
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.0, 
+            "max_tokens": 10,
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as response:
+            if response.status == 200:
+                resp_json = json.loads(response.read().decode("utf-8"))
+                content = resp_json.get("choices", [{}])[0].get("message", {}).get("content", "").strip().upper()
+                
+                # Terminal mein output dekhne ke liye
+                print(f"\n AI DECISION: {content}")
+                print(f"   Claim: {claim_desc}\n")
+                
+                return "STRONG" in content
+            else:
+                print(f" API Error: Status {response.status}. Using Fallback.")
+                return _fallback_verify_claim(item_title, item_desc, claim_desc)
+                
+    except Exception as e:
+        print(f" API Failed: {e}. Using Fallback.")
+        return _fallback_verify_claim(item_title, item_desc, claim_desc)
+
+
+# ============================================================
+# FALLBACK CLAIM VERIFICATION (Agar AI Fail ho jaye)
+# ============================================================
+def _fallback_verify_claim(item_title: str, item_desc: str, claim_desc: str) -> bool:
+    """
+    Agar Groq API fail ho jaye, to yeh code original description aur claim 
+    ke darmiyan words match karega.
+    """
+    # Item ki description ko chote words mein tod dein
+    item_words = set(re.findall(r'\b\w+\b', item_desc.lower()))
+    claim_words = set(re.findall(r'\b\w+\b', claim_desc.lower()))
+    
+    # Kuch common words hata dein
+    ignore = {"the", "a", "an", "is", "it", "in", "on", "and", "with", "my", "i", "of", "to", "has", "this", "that", "are", "was", "were"}
+    item_words = item_words - ignore
+    claim_words = claim_words - ignore
+    
+    # Match dhoondein
+    common_words = item_words.intersection(claim_words)
+    
+    # Agar 2 ya usse zyada words match ho gaye, to Strong maan lein
+    if len(common_words) >= 2:
+        print(f" FALLBACK: Claim is STRONG. Matched words: {common_words}")
+        return True
+    else:
+        print(f" FALLBACK: Claim is WEAK. Matched words: {common_words}")
+        return False

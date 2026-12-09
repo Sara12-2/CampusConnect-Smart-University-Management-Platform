@@ -7,7 +7,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   MessageSquare, User, Clock, CheckCircle2, CircleDot, Search,
   Calendar, Wrench, ChevronDown, Inbox, Tag, X, AlertCircle,
-  ArrowRight, Loader2, UserCheck,
+  ArrowRight, Loader2, UserCheck, ShieldAlert, Trash2
 } from "lucide-react";
 import { formatDate, cn } from "@/lib/utils";
 import { getApiUrl } from "@/lib/api";
@@ -26,6 +26,7 @@ interface Complaint {
   studentName: string;
   createdAt: string;
   assignedTo?: string | null;
+  priority?: string;
 }
 
 interface Toast {
@@ -52,7 +53,6 @@ const filterTabs: { id: FilterType; label: string }[] = [
   { id: "resolved", label: "Resolved" },
 ];
 
-const STAFF_LIST = ["IT Support", "Maintenance", "Electrician", "Network Admin"];
 const STATUS_OPTIONS: { value: ComplaintStatus; label: string }[] = [
   { value: "submitted", label: "Submitted" },
   { value: "assigned", label: "Assigned" },
@@ -155,6 +155,9 @@ export default function AdminComplaints() {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  
+  // ✅ NAYA: Delete Modal ki state
+  const [deleteTarget, setDeleteTarget] = useState<Complaint | null>(null);
 
   const pushToast = (type: Toast["type"], message: string) => {
     toastIdRef.current += 1;
@@ -224,29 +227,25 @@ export default function AdminComplaints() {
     }
   };
 
-  const handleAssignStaff = async (id: number, staff: string) => {
-    setProcessingId(id);
+  // ✅ NAYA: Delete Complaint Function (Modal se trigger hoga)
+  const handleDeleteComplaint = async () => {
+    if (!deleteTarget) return;
+
+    setProcessingId(deleteTarget.id);
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      const res = await fetch(`${API_URL}/api/complaints/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ assignedTo: staff, status: "assigned" }),
+      const res = await fetch(`${API_URL}/api/complaints/${deleteTarget.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error("Failed to assign staff");
+      if (!res.ok) throw new Error("Failed to delete");
 
-      setComplaints((prev) =>
-        prev.map((c) =>
-          c.id === id ? { ...c, assignedTo: staff, status: "assigned" } : c
-        )
-      );
-      pushToast("success", `Assigned to ${staff}.`);
+      setComplaints((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      pushToast("success", "Complaint deleted successfully.");
+      setDeleteTarget(null); // Modal band karein
     } catch (err) {
-      pushToast("error", "Failed to assign.");
+      pushToast("error", "Failed to delete complaint.");
     } finally {
       setProcessingId(null);
     }
@@ -305,7 +304,7 @@ export default function AdminComplaints() {
             </div>
             Manage Complaints
           </h1>
-          <p className="text-sm text-[#5a6e63] mt-2">Review, assign, and resolve campus issues reported by students.</p>
+          <p className="text-sm text-[#5a6e63] mt-2">Review, track, and resolve campus issues reported by students.</p>
         </div>
       </motion.div>
 
@@ -401,7 +400,6 @@ export default function AdminComplaints() {
                   whileHover={shouldReduceMotion ? {} : { y: -4, scale: 1.01 }}
                   className="group relative bg-white rounded-2xl border border-[#e2ebe6] hover:border-[#227736]/40 shadow-sm hover:shadow-xl transition-all overflow-hidden flex flex-col lg:flex-row"
                 >
-                  {/* Top gradient bar for mobile, left bar for desktop */}
                   <span className={cn("absolute top-0 left-0 right-0 h-1 lg:h-full lg:w-1.5 lg:top-0 lg:bottom-0", cfg.bar)} />
 
                   <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-5 lg:pl-6 flex-1">
@@ -412,7 +410,22 @@ export default function AdminComplaints() {
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-bold text-[#0f1d17] text-sm truncate group-hover:text-[#227736] transition-colors">{c.title}</h3>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] text-[#5a6e63]">
+                        
+                        {c.priority && (
+                          <div className="mt-1 flex items-center">
+                            <span className={cn(
+                              "inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-md border",
+                              c.priority === "high" ? "bg-red-50 text-red-600 border-red-200" :
+                              c.priority === "medium" ? "bg-yellow-50 text-yellow-700 border-yellow-200" :
+                              "bg-gray-50 text-gray-600 border-gray-200"
+                            )}>
+                              {c.priority === "high" && <ShieldAlert size={10} />}
+                              {c.priority === "high" ? "High Priority" : c.priority === "medium" ? "Medium" : "Low"}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#5a6e63]">
                           <span className="flex items-center gap-1"><User size={10} /> {c.studentName}</span>
                           <span className="w-1 h-1 rounded-full bg-[#5a6e63]/40" />
                           <span className="flex items-center gap-1"><Calendar size={10} /> {formatDate(c.createdAt)}</span>
@@ -429,20 +442,16 @@ export default function AdminComplaints() {
                       </div>
                     </div>
 
-                    {/* Right: Actions (Custom Dropdowns) */}
+                    {/* Right: Actions */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0 lg:ml-auto">
-                      {/* Assign Dropdown */}
-                      {!c.assignedTo && c.status !== "resolved" && (
-                        <CustomDropdown
-                          value=""
-                          placeholder="Assign..."
-                          options={STAFF_LIST.map((s) => ({ value: s, label: s }))}
-                          onChange={(val) => val && handleAssignStaff(c.id, val)}
-                          disabled={isProcessing}
-                        />
+                      
+                      {c.assignedTo && (
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[#c8e6d1] bg-[#eaf6ee] text-[#227736]">
+                          <UserCheck size={14} />
+                          {c.assignedTo}
+                        </div>
                       )}
 
-                      {/* Status Dropdown */}
                       <CustomDropdown
                         value={c.status}
                         options={STATUS_OPTIONS}
@@ -450,7 +459,16 @@ export default function AdminComplaints() {
                         disabled={isProcessing}
                       />
 
-                      {/* View Link */}
+                      {/* ✅ DELETE BUTTON (Open Modal) */}
+                      <button
+                        onClick={() => setDeleteTarget(c)}
+                        disabled={isProcessing}
+                        title="Delete Complaint"
+                        className="w-9 h-9 rounded-xl border border-[#e2ebe6] text-[#dc3545] hover:bg-[#fdeaea] hover:border-[#dc3545]/30 flex items-center justify-center transition-all disabled:opacity-50"
+                      >
+                        {isProcessing && deleteTarget?.id === c.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                      </button>
+
                       <Link
                         href={`/admin/complaints/${c.id}`}
                         className="w-9 h-9 rounded-xl bg-[#eaf6ee] text-[#227736] flex items-center justify-center hover:bg-[#227736] hover:text-white transition-all"
@@ -465,6 +483,61 @@ export default function AdminComplaints() {
           </AnimatePresence>
         </div>
       )}
+
+      {/*  DELETE CONFIRMATION MODAL */}
+      <AnimatePresence>
+        {deleteTarget && (
+          <motion.div 
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }} 
+            exit={{ opacity: 0 }} 
+            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" 
+            onClick={() => !processingId && setDeleteTarget(null)}
+          >
+            <motion.div 
+              initial={{ scale: 0.95 }} 
+              animate={{ scale: 1 }} 
+              exit={{ scale: 0.95 }} 
+              onClick={(e) => e.stopPropagation()} 
+              className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#fdeaea] text-[#dc3545] flex items-center justify-center shrink-0">
+                  <Trash2 size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-[#0f1d17]">Delete Complaint?</h3>
+              </div>
+              
+              <p className="text-sm text-[#5a6e63] mb-1">
+                Are you sure you want to permanently delete <strong className="text-[#0f1d17]">"{deleteTarget.title}"</strong>?
+              </p>
+              <p className="text-xs text-[#dc3545] mb-5 font-medium">This action cannot be undone.</p>
+              
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setDeleteTarget(null)} 
+                  disabled={processingId !== null} 
+                  className="flex-1 py-2.5 border-2 border-[#e2ebe6] rounded-xl font-bold text-sm text-[#5a6e63] hover:bg-[#f8faf9] transition-colors disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleDeleteComplaint} 
+                  disabled={processingId !== null} 
+                  className="flex-1 py-2.5 bg-[#dc3545] text-white rounded-xl font-bold text-sm hover:bg-[#b32434] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                >
+                  {processingId !== null ? (
+                    <><Loader2 size={14} className="animate-spin" /> Deleting...</>
+                  ) : (
+                    <><Trash2 size={14} /> Delete</>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
     </div>
   );
 }

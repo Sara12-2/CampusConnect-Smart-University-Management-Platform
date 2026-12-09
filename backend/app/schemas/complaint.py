@@ -12,7 +12,7 @@ ComplaintStatusLiteral = Literal[
     "assigned",
     "in-progress",
     "resolved",
-    "rejected",  # ✅ ADDED
+    "rejected", 
 ]
 
 
@@ -25,7 +25,6 @@ class ComplaintBase(BaseModel):
     category: Literal[
         "classroom", "lab", "electricity", "wifi", "furniture", "other",
     ]
-    # ✅ ADDED: location field
     location: Optional[str] = Field(default=None, max_length=255)
     images: list[str] = []
 
@@ -46,9 +45,7 @@ class ComplaintUpdate(BaseModel):
     category: Optional[
         Literal["classroom", "lab", "electricity", "wifi", "furniture", "other"]
     ] = None
-    # ✅ ADDED: "rejected" status
     status: Optional[ComplaintStatusLiteral] = None
-    # ✅ ADDED: location update support
     location: Optional[str] = Field(default=None, max_length=255)
     images: Optional[list[str]] = None
     assignedTo: Optional[str] = None
@@ -59,9 +56,10 @@ class ComplaintUpdate(BaseModel):
 # ============================================================
 class ComplaintResponse(ComplaintBase):
     id: int
-    status: ComplaintStatusLiteral  # ✅ includes "rejected"
+    status: ComplaintStatusLiteral 
+    priority: str # 👈 YEH ADD KAREIN (Frontend par badge ke liye zaroori hai)
     studentId: int
     studentName: str
     assignedTo: Optional[str] = None
     createdAt: datetime
-    updatedAt: datetime
+    updatedAt: Optional[datetime] = None # 👈 Optional kar dein agar purani complaints mein null ho

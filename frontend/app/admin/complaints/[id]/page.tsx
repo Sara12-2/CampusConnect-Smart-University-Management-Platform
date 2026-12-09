@@ -21,6 +21,7 @@ import {
   ArrowRight,
   Loader2,
   UserCheck,
+  ShieldAlert, // 👈 Naya Icon Add kiya
 } from "lucide-react";
 import { formatDate, cn } from "@/lib/utils";
 import type { Complaint, ComplaintStatus } from "@/types";
@@ -33,6 +34,11 @@ interface Toast {
   id: number;
   type: "success" | "error";
   message: string;
+}
+
+// 👇 Type mein priority add kiya
+interface ExtendedComplaint extends Complaint {
+  priority?: string;
 }
 
 const statusConfig: Record<
@@ -104,12 +110,11 @@ export default function AdminComplaints() {
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
-  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [complaints, setComplaints] = useState<ExtendedComplaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  // ✅ FIX: useRef counter instead of Date.now()
   const toastIdRef = useRef(0);
 
   const pushToast = useCallback(
@@ -146,8 +151,8 @@ export default function AdminComplaints() {
       if (!res.ok) throw new Error("Failed to fetch complaints");
 
       const data: unknown = await res.json();
-      const items: Complaint[] = Array.isArray(data)
-        ? (data as Complaint[])
+      const items: ExtendedComplaint[] = Array.isArray(data)
+        ? (data as ExtendedComplaint[])
         : [];
       setComplaints(items);
     } catch (err: unknown) {
@@ -160,7 +165,6 @@ export default function AdminComplaints() {
   }, [router, pushToast]);
 
   useEffect(() => {
-    // ✅ ESLint bypass for setState in effect
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchComplaints();
   }, [fetchComplaints]);
@@ -499,6 +503,23 @@ export default function AdminComplaints() {
                             <Tag size={9} />
                             {c.category}
                           </span>
+
+                          {/* 👇 YEH NAYA PRIORITY BADGE HAI 👇 */}
+                          {c.priority && (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
+                                c.priority === "high"
+                                  ? "bg-red-50 text-red-600 border-red-200"
+                                  : c.priority === "medium"
+                                  ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                                  : "bg-gray-50 text-gray-600 border-gray-200"
+                              )}
+                            >
+                              {c.priority === "high" && <ShieldAlert size={9} />}
+                              {c.priority === "high" ? "High" : c.priority === "medium" ? "Medium" : "Low"}
+                            </span>
+                          )}
                         </div>
 
                         <Link href={`/admin/complaints/${c.id}`} className="block">

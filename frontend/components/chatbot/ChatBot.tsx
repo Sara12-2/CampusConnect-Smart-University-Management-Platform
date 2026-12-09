@@ -31,6 +31,7 @@ import {
   Square,
   RefreshCw,
   ArrowUpRight,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -406,24 +407,32 @@ function FormattedMessage({ content, isStreaming = false }: { content: string; i
   );
 }
 
+// 👇 YEH FUNCTION SUPER STRICT HAI
 function isRomanUrduOrNonEnglish(text: string): boolean {
   if (!text) return false;
-  if (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)) return true;
+
+  // 1. Agar Urdu, Arabic, ya Hindi script hai toh block karein
+  if (/[\u0600-\u06FF\u0750-\u077F\u0900-\u097F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)) {
+    return true;
+  }
 
   const cleaned = text.toLowerCase().replace(/[^\w\s]/g, " ");
   const words = new Set(cleaned.split(/\s+/).filter(Boolean));
 
+  // 2. Common Roman Urdu words (Strong indicators)
   const strongIndicators = [
     "kya", "kia", "kaise", "kese", "kaisay", "kesay", "kyun", "kyu", "kyn", "kahan", "kidhar", "kab",
     "konsa", "konsi", "konse", "kon", "kaun", "batao", "batayein", "bataye", "bataiye", "btao", "btain", "batana",
     "chahiye", "chahye", "mujhe", "mjhe", "mjy", "hamara", "humara", "hamari", "shikayat", "shikayaat",
     "wazifa", "wazaif", "gumshuda", "rabta", "auqat", "masla", "maslay", "masail", "karein", "karen",
     "sakte", "saktay", "sakta", "sakti", "parhai", "dakhla", "chutti", "chuttiyan", "samjhao", "karo", "kijiye", "dijiye",
+    "kesy", "haal", "chaal", "theek", "thik", "acha", "buha", "bura", "xam", "imtihan"
   ];
   for (const ind of strongIndicators) {
     if (words.has(ind)) return true;
   }
 
+  // 3. Common particles (jo English words ke sath bhi mil sakte hain, lekin Roman Urdu mein zyada aate hain)
   const particles = [
     "hai", "hain", "hyn", "hy", "hoon", "hun", "tha", "thi", "thay", "hoga", "hogi", "honge", "hongay",
     "mera", "meri", "mere", "meray", "tera", "teri", "tere", "teray", "apna", "apne", "apni", "aapna", "aapne", "aapni",
@@ -521,7 +530,6 @@ export default function ChatBot() {
     setIsAuthenticated(session.isAuthenticated);
   }, []);
 
-  // Frontend API call karein status check ke liye (jo backend aur Groq dono manage karti hai)
   const checkBackendOnce = useCallback(async () => {
     try {
       const res = await fetch("/api/chat/status", { method: "GET", cache: "no-store" });
@@ -541,7 +549,6 @@ export default function ChatBot() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     syncUserAndGreeting();
     try {
       const saved = localStorage.getItem("campusconnect_chat_sessions");
@@ -560,7 +567,6 @@ export default function ChatBot() {
 
   useEffect(() => {
     if (messages.length === 0 || streamingMsgId !== null) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSessions((prev) => {
       const existingIdx = prev.findIndex((s) => s.id === currentSessionId);
       let title = existingIdx >= 0 ? prev[existingIdx].title : "Academic Chat";
@@ -618,7 +624,6 @@ export default function ChatBot() {
 
   useEffect(() => {
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       syncUserAndGreeting();
       if (!hasCheckedRef.current) {
         hasCheckedRef.current = true;
@@ -1023,13 +1028,14 @@ export default function ChatBot() {
     const currentGenId = ++generationIdRef.current;
     setTyping(true);
 
+    // 👇 YAHAN STRICT CHECK LAGAYA HAI
     if (isRomanUrduOrNonEnglish(content)) {
       setTimeout(() => {
         if (generationIdRef.current !== currentGenId) return;
         const botMsg: Message = {
           id: nextMessageId("b"),
           role: "bot",
-          content: "Please ask your question in English. CampusConnect Assistant accepts inquiries in English.",
+          content: "Please ask your question in English. CampusConnect Assistant accepts inquiries strictly in English.",
           time: now(),
           sources: [],
           mode: "verified",
@@ -1080,7 +1086,6 @@ export default function ChatBot() {
           actionTopic = data.action_topic ?? null;
           topicKey = inferTopicFromText(content, sources);
           backendSuccess = true;
-          // Note: Yahan se setBackendOnline(true) hata diya hai taake state stable rahe
         }
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -1737,14 +1742,22 @@ export default function ChatBot() {
                                 <button
                                   type="button"
                                   onClick={() => handlePortalActionClick(portalAction.href)}
-                                  className="mt-2.5 w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#f4faf6] hover:bg-[#e7f4ec] border border-[#c8e6d1] transition-all text-left group/act cursor-pointer"
+                                  className="mt-3 w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#f4faf6] to-[#eaf6ee] hover:from-[#eaf6ee] hover:to-[#d8eedf] border border-[#c8e6d1] hover:border-[#227736] shadow-sm hover:shadow-md transition-all text-left group/act cursor-pointer"
                                 >
-                                  <div className="min-w-0">
-                                    <p className="text-[11px] font-bold text-[#1c6430] truncate">{portalAction.label}</p>
-                                    <p className="text-[10px] text-[#5a6e63] truncate">{portalAction.description}</p>
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-9 h-9 rounded-xl bg-white border border-[#c8e6d1] flex items-center justify-center shrink-0 group-hover/act:scale-110 transition-transform">
+                                      {portalAction.href.includes("lost-found") && <Search size={16} className="text-[#227736]" />}
+                                      {portalAction.href.includes("complaints") && <MessageSquare size={16} className="text-[#E67E22]" />}
+                                      {portalAction.href.includes("notices") && <Bell size={16} className="text-[#165127]" />}
+                                      {portalAction.href.includes("profile") && <UserIcon size={16} className="text-[#227736]" />}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="text-[12px] font-bold text-[#1c6430] truncate">{portalAction.label}</p>
+                                      <p className="text-[10px] text-[#5a6e63] truncate">{portalAction.description}</p>
+                                    </div>
                                   </div>
-                                  <div className="w-6 h-6 rounded-lg bg-[#227736] text-white flex items-center justify-center shrink-0 group-hover/act:translate-x-0.5 group-hover/act:-translate-y-0.5 transition-transform">
-                                    <ArrowUpRight size={13} />
+                                  <div className="w-7 h-7 rounded-full bg-[#227736] text-white flex items-center justify-center shrink-0 group-hover/act:translate-x-1 transition-transform shadow-sm">
+                                    <ArrowUpRight size={14} />
                                   </div>
                                 </button>
                               )}

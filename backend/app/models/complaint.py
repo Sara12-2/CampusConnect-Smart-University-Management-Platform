@@ -6,7 +6,6 @@ from sqlalchemy.sql import func
 
 from app.database import Base
 
-
 class Complaint(Base):
     __tablename__ = "complaints"
 
@@ -15,9 +14,9 @@ class Complaint(Base):
     description = Column(Text, nullable=False)
     category = Column(String(50), nullable=True, index=True)
     status = Column(String(20), default="submitted", nullable=False, index=True)
-    priority = Column(String(20), default="normal", nullable=False)
+    priority = Column(String(20), default="medium", nullable=False)
 
-    # ✅ ADDED: location field (was missing — caused data loss)
+    # Location field
     location = Column(String(255), nullable=True)
 
     # Staff assignment
@@ -40,4 +39,5 @@ class Complaint(Base):
     )
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+    # Relationship
     user = relationship("User", back_populates="complaints")

@@ -3,5 +3,10 @@
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
     "python.analysis.extraPaths": [
         "${workspaceFolder}/backend"
-    ]
+    ],
+    "claudeCode.usePythonEnvironment": false,
+    "eslint.codeAction.showDocumentation": {
+        "enable": false
+    },
+    "eslint.enable": false
 }

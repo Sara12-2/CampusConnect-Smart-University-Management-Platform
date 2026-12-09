@@ -33,11 +33,6 @@ logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "data"
 
-# ✅ REMOVED: Hardcoded NOTICES_DATA with fake dates (October 20, January 10, etc.)
-# Notices now come from:
-#   1. Real database (via ingest_chroma.py which loads from DB)
-#   2. data/notices.txt (if you create it with real content)
-# If no notices exist, chatbot gracefully says "I don't have that information"
 
 def _load_notices_from_file() -> List[Dict[str, Any]]:
     """Load notices from data/notices.txt if it exists (real content, not fake)."""
@@ -207,21 +202,16 @@ def ensure_vector_store_populated() -> None:
 
 
 def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str, Any]], List[str]]]:
-    """Exact topic matching that resolves the query to its authoritative documents and clean sources.
-
-    ✅ Uses policies.txt and guides.txt ONLY (no fake hardcoded notices).
-    Real notices come from database via ingest_chroma.py.
-    """
+    """Exact topic matching that resolves the query to its authoritative documents and clean sources."""
     clean = clean_message.lower()
     clean_words = set(re.findall(r"\w+", clean))
     policies = _get_policies()
     guides = _get_guides()
 
-    # 1. Platform Overview ("What is CampusConnect?", "About this platform")
+    # 1. Platform Overview
     is_about_platform = any(p in clean for p in [
         "what is campusconnect", "what is campus connect", "about campusconnect",
-        "about campus connect", "campusconnect kya hai", "campus connect kya hai",
-        "platform kya hai", "what is this platform", "platform overview", "system overview"
+        "about campus connect", "what is this platform", "platform overview", "system overview"
     ])
     if is_about_platform:
         faq_doc = {
@@ -231,14 +221,13 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
         }
         return [faq_doc], ["CampusConnect Platform Overview"]
 
-    # 2. Scholarship / Financial Aid — use policy/guide only (no fake notice)
+    # 2. Scholarship / Financial Aid
     is_scholarship = any(kw in clean_words for kw in [
-        "scholarship", "scholarships", "financial", "wazifa", "wazaif"
+        "scholarship", "scholarships", "financial"
     ]) or "financial aid" in clean or "merit scholarship" in clean or "need-based" in clean or "fee concession" in clean
     if is_scholarship:
         docs = []
         sources = []
-        # Try real notices from data/notices.txt (if exists)
         for notice in NOTICES_DATA:
             if "scholarship" in notice.get("title", "").lower() or "scholarship" in notice.get("text", "").lower():
                 docs.append({
@@ -248,7 +237,6 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
                 })
                 sources.append(notice["title"])
                 break
-        # Add guide if exists
         guide_sch = find_guide("scholarship") or guides.get("guide_06")
         if guide_sch:
             docs.append({
@@ -259,14 +247,13 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(guide_sch.get("title", "Guide 6: How to Apply for Merit and Need-Based Scholarships")))
         return docs[:2], sources[:2]
 
-    # 3. Exam Schedule & Midterm/Finals — use policy/guide only
+    # 3. Exam Schedule
     is_exam = any(kw in clean_words for kw in [
-        "exam", "exams", "midterm", "datesheet", "paper", "papers", "commence", "imtihan", "imtehan", "imtihanat"
+        "exam", "exams", "midterm", "datesheet", "paper", "papers", "commence"
     ]) or "mid-term" in clean or "date sheet" in clean or "final exam" in clean or "exam schedule" in clean or "exam date" in clean
     if is_exam:
         docs = []
         sources = []
-        # Try real notices from data/notices.txt
         for notice in NOTICES_DATA:
             if "exam" in notice.get("category", "").lower() or "exam" in notice.get("title", "").lower():
                 docs.append({
@@ -276,7 +263,6 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
                 })
                 sources.append(notice["title"])
                 break
-        # Add examination policy
         policy_exam = find_policy("examination") or policies.get("policy_05")
         if policy_exam:
             docs.append({
@@ -287,9 +273,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_exam.get("title", "Policy 5: Examination and Grading Regulations")))
         return docs[:2], sources[:2]
 
-    # 4. Attendance Policy (75% rule) — from policy only
+    # 4. Attendance Policy
     is_attendance = any(kw in clean_words for kw in [
-        "attendance", "shortage", "debarment", "absence", "hazri", "chutti", "chuttiyan"
+        "attendance", "shortage", "debarment", "absence"
     ]) or "75%" in clean or "75 percent" in clean or "medical certificate" in clean or "leave" in clean_words
     if is_attendance:
         docs = []
@@ -304,7 +290,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_att.get("title", "Policy 2: Attendance and Leave Regulations")))
         return docs, sources
 
-    # 5. Lost & Found: Claiming an item
+    # 5. Lost & Found: Claiming
     is_claim = any(kw in clean_words for kw in [
         "claim", "claiming", "claimant"
     ]) or "claim item" in clean or "claim this item" in clean or "claim found" in clean or "proof of ownership" in clean or "verify claim" in clean
@@ -329,10 +315,10 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_lf.get("title", "Policy 7: Lost and Found Property Policy")))
         return docs[:2], sources[:2]
 
-    # 6. Lost & Found: Reporting a lost item
+    # 6. Lost & Found: Reporting
     is_lost_report = any(kw in clean_words for kw in [
-        "lost", "gumshuda"
-    ]) or "lost item" in clean or "report lost" in clean or "report item" in clean or "wallet" in clean_words or "keys" in clean_words or "gum ho" in clean
+        "lost", "wallet", "keys", "bottle", "phone"
+    ]) or "lost item" in clean or "report lost" in clean or "report item" in clean
     if is_lost_report:
         docs = []
         sources = []
@@ -354,7 +340,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_lf.get("title", "Policy 7: Lost and Found Property Policy")))
         return docs[:2], sources[:2]
 
-    # 7. Wi-Fi & Campus Internet Support
+    # 7. Wi-Fi & Campus Internet
     is_wifi = any(kw in clean_words for kw in [
         "wifi", "internet", "network", "ssid", "connectivity"
     ]) or "wi-fi" in clean or "slow internet" in clean or "captive portal" in clean or "network issue" in clean
@@ -379,9 +365,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_wf.get("title", "Policy 4: IT, Wi-Fi and Computing Facilities Policy")))
         return docs[:2], sources[:2]
 
-    # 8. Complaints & Grievance Redressal
+    # 8. Complaints
     is_complaint = any(kw in clean_words for kw in [
-        "complaint", "complaints", "grievance", "redressal", "shikayat", "shikayaat", "bijli", "electricity"
+        "complaint", "complaints", "grievance", "redressal", "electricity"
     ]) or "file complaint" in clean or "submit complaint" in clean or "lodge complaint" in clean
     if is_complaint:
         docs = []
@@ -404,9 +390,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_cp.get("title", "Policy 8: Student Grievance and Complaint Redressal")))
         return docs[:2], sources[:2]
 
-    # 9. Fee Payment & Refund Policy
+    # 9. Fee Payment
     is_fee = any(kw in clean_words for kw in [
-        "fee", "fees", "tuition", "refund", "installment", "challan", "dues", "feesein"
+        "fee", "fees", "tuition", "refund", "installment", "challan", "dues"
     ]) or "refund policy" in clean or "late fee" in clean
     if is_fee:
         docs = []
@@ -421,9 +407,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_fee.get("title", "Policy 6: Fee Payment and Refund Policy")))
         return docs, sources
 
-    # 10. Library Use & Book Borrowing
+    # 10. Library
     is_library = any(kw in clean_words for kw in [
-        "library", "borrow", "overdue", "kitab", "kitaab", "kitabein"
+        "library", "borrow", "overdue"
     ]) or "library book" in clean or "borrow book" in clean or "issue book" in clean or "library fine" in clean
     if is_library:
         docs = []
@@ -441,7 +427,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
         sources.append("Policy: Library Use and Borrowing Regulations")
         return docs, sources
 
-    # 11. Code of Conduct, Harassment & Campus Discipline
+    # 11. Code of Conduct
     is_discipline = any(kw in clean_words for kw in [
         "harassment", "ragging", "cheating", "conduct", "discipline", "smoking"
     ]) or "code of conduct" in clean or "id card" in clean or "identity card" in clean
@@ -457,9 +443,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Policy 3: Student Code of Conduct and Campus Discipline")
         return docs, sources
 
-    # 12. Office Timings & Administration Info
+    # 12. Office Timings
     is_timings = any(kw in clean_words for kw in [
-        "timing", "timings", "administration", "auqat", "daftar"
+        "timing", "timings", "administration"
     ]) or "office hours" in clean or "office timings" in clean or "admin block" in clean or "working hours" in clean
     if is_timings:
         docs = []
@@ -473,9 +459,9 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Guide 8: University Office Timings and Administration Contact Info")
         return docs, sources
 
-    # 13. Contacts, Helplines & Emergency Numbers
+    # 13. Contacts & Helplines
     is_contacts = any(kw in clean_words for kw in [
-        "contact", "phone", "helpline", "email", "emergency", "hotline", "1122", "rabta"
+        "contact", "phone", "helpline", "email", "emergency", "hotline", "1122"
     ]) or "contact number" in clean or "phone number" in clean or "helpdesk number" in clean
     if is_contacts:
         docs = []
@@ -489,7 +475,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Guide 10: Departmental Contact Numbers, Helplines, and Emergency Numbers")
         return docs, sources
 
-    # 14. Profile & Account Settings
+    # 14. Profile
     is_profile = any(kw in clean_words for kw in [
         "profile", "password", "settings"
     ]) or "update profile" in clean or "change password" in clean or "account settings" in clean
@@ -505,7 +491,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Guide 5: How to Update Your Profile and Account Settings")
         return docs, sources
 
-    # 15. Campus Cleanliness Drive — only if real notice exists
+    # 15. Cleanliness
     is_cleanliness = any(kw in clean_words for kw in [
         "cleanliness", "plantation"
     ]) or "tree plantation" in clean or "green campus" in clean
@@ -519,7 +505,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
                 }], [notice["title"]]
         return [], []
 
-    # 16. Academic Integrity & Anti-Plagiarism
+    # 16. Plagiarism
     is_plagiarism = any(kw in clean_words for kw in [
         "plagiarism", "similarity", "turnitin", "integrity"
     ]) or "academic honesty" in clean or "19%" in clean
@@ -535,7 +521,6 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append("Policy 1: Academic Integrity and Anti-Plagiarism")
         return docs, sources
 
-    # No exact predefined topic matched
     return None
 
 
@@ -544,151 +529,78 @@ def _derive_topic_metadata(
     sources: List[str],
     language: str,
 ) -> Tuple[List[str], Optional[str]]:
-    """Derive contextual follow-up suggestions and portal action topic from the real query & RAG sources."""
+    """Derive contextual follow-up suggestions and portal action topic. (English ONLY)"""
     combined = f"{message} {' '.join(sources)}".lower()
-    is_ur = language == "roman_urdu"
 
-    if any(k in combined for k in ["exam", "midterm", "datesheet", "grading", "imtihan"]):
-        follow_ups = (
-            [
-                "Attendance policy kya hai?",
-                "Fee clearance rules kya hain?",
-                "Scholarship ke liye kitna CGPA chahiye?",
-            ]
-            if is_ur
-            else [
-                "What is the attendance policy for exams?",
-                "What are the fee clearance and grading rules?",
-                "Tell me about scholarship CGPA requirements",
-            ]
-        )
+    if any(k in combined for k in ["exam", "midterm", "datesheet", "grading"]):
+        follow_ups = [
+            "What is the attendance policy for exams?",
+            "What are the fee clearance and grading rules?",
+            "Tell me about scholarship CGPA requirements",
+        ]
         return follow_ups, "notices"
 
-    if any(k in combined for k in ["scholarship", "financial aid", "wazifa", "merit"]):
-        follow_ups = (
-            [
-                "Scholarship ke liye konse documents chahiye?",
-                "Fee refund policy kya hai?",
-                "Student Affairs ka contact number kya hai?",
-            ]
-            if is_ur
-            else [
-                "What documents are required for scholarships?",
-                "What is the university fee payment and refund policy?",
-                "What are Student Affairs office timings?",
-            ]
-        )
+    if any(k in combined for k in ["scholarship", "financial aid", "merit"]):
+        follow_ups = [
+            "What documents are required for scholarships?",
+            "What is the university fee payment and refund policy?",
+            "What are Student Affairs office timings?",
+        ]
         return follow_ups, "notices"
 
     if any(k in combined for k in ["claim", "claimant", "proof of ownership"]):
-        follow_ups = (
-            [
-                "Gumshuda cheez kaise report karein?",
-                "Security desk ka helpline number kya hai?",
-                "Lost & Found policy kya hai?",
-            ]
-            if is_ur
-            else [
-                "How do I report a lost item?",
-                "What is the campus security desk contact?",
-                "Explain the Lost & Found property policy",
-            ]
-        )
+        follow_ups = [
+            "How do I report a lost item?",
+            "What is the campus security desk contact?",
+            "Explain the Lost & Found property policy",
+        ]
         return follow_ups, "claims"
 
-    if any(k in combined for k in ["lost", "found", "gumshuda", "wallet"]):
-        follow_ups = (
-            [
-                "Mili hui cheez kaise claim karein?",
-                "Campus security ka number kya hai?",
-                "Office timings kya hain?",
-            ]
-            if is_ur
-            else [
-                "How do I claim a found item?",
-                "What is the Lost & Found security helpline?",
-                "What are campus office hours?",
-            ]
-        )
+    if any(k in combined for k in ["lost", "found", "wallet", "bottle"]):
+        follow_ups = [
+            "How do I claim a found item?",
+            "What is the Lost & Found security helpline?",
+            "What are campus office hours?",
+        ]
         return follow_ups, "lost_found"
 
-    if any(k in combined for k in ["complaint", "grievance", "wifi", "wi-fi", "network", "shikayat", "bijli"]):
-        follow_ups = (
-            [
-                "Complaint ka status kaise track karein?",
-                "IT Helpdesk ka contact number kya hai?",
-                "Wi-Fi policy kya hai?",
-            ]
-            if is_ur
-            else [
-                "How do I track my complaint status?",
-                "What is the IT Helpdesk contact number?",
-                "What are the campus Wi-Fi usage rules?",
-            ]
-        )
+    if any(k in combined for k in ["complaint", "grievance", "wifi", "wi-fi", "network"]):
+        follow_ups = [
+            "How do I track my complaint status?",
+            "What is the IT Helpdesk contact number?",
+            "What are the campus Wi-Fi usage rules?",
+        ]
         return follow_ups, "complaints"
 
     if any(k in combined for k in ["profile", "password", "account settings"]):
-        follow_ups = (
-            [
-                "IT support ka helpline number kya hai?",
-                "Latest notices kaise dekhein?",
-                "Complaint kaise darj karein?",
-            ]
-            if is_ur
-            else [
-                "What is the IT Helpdesk contact?",
-                "What is the exam schedule?",
-                "How do I submit a complaint?",
-            ]
-        )
-        return follow_ups, "profile"
-
-    if any(k in combined for k in ["attendance", "hazri", "policy", "library", "conduct", "plagiarism", "fee", "challan"]):
-        follow_ups = (
-            [
-                "Exam schedule kab hai?",
-                "Library se kitni books issue ho sakti hain?",
-                "Office timings aur helplines batayein",
-            ]
-            if is_ur
-            else [
-                "What is the examination schedule?",
-                "What are the library borrowing rules?",
-                "What are university office timings and contacts?",
-            ]
-        )
-        return follow_ups, "notices"
-
-    if any(k in combined for k in ["timing", "office", "contact", "helpline", "emergency", "auqat", "rabta"]):
-        follow_ups = (
-            [
-                "Complaint kaise darj karein?",
-                "Exam schedule kya hai?",
-                "Scholarships ki last date kya hai?",
-            ]
-            if is_ur
-            else [
-                "How do I submit a complaint?",
-                "What is the exam schedule?",
-                "Tell me about scholarship deadlines",
-            ]
-        )
-        return follow_ups, None
-
-    default_follow_ups = (
-        [
-            "Exam schedule kya hai?",
-            "Complaint kaise darj karein?",
-            "Scholarships ke rules batayein",
-        ]
-        if is_ur
-        else [
+        follow_ups = [
+            "What is the IT Helpdesk contact?",
             "What is the exam schedule?",
             "How do I submit a complaint?",
-            "Tell me about scholarship eligibility",
         ]
-    )
+        return follow_ups, "profile"
+
+    if any(k in combined for k in ["attendance", "policy", "library", "conduct", "plagiarism", "fee", "challan"]):
+        follow_ups = [
+            "What is the examination schedule?",
+            "What are the library borrowing rules?",
+            "What are university office timings and contacts?",
+        ]
+        return follow_ups, "notices"
+
+    if any(k in combined for k in ["timing", "office", "contact", "helpline", "emergency"]):
+        follow_ups = [
+            "How do I submit a complaint?",
+            "What is the exam schedule?",
+            "Tell me about scholarship deadlines",
+        ]
+        return follow_ups, None
+
+    default_follow_ups = [
+        "What is the exam schedule?",
+        "How do I submit a complaint?",
+        "Tell me about scholarship eligibility",
+    ]
     return default_follow_ups, None
 
 
@@ -698,9 +610,11 @@ def process_chat(
     history: Optional[List[Dict[str, Any]]] = None,
     language: str = "auto",
 ) -> Dict[str, Any]:
-    """Process incoming chat query with Cross-Lingual RAG (English & Roman Urdu)."""
+    """Process incoming chat query with RAG (English ONLY)."""
     clean_message = (message or "").strip()
-    resp_lang = resolve_response_language(clean_message, language)
+    
+    # 👇 FORCE ENGLISH LANGUAGE 👇
+    resp_lang = "en" 
 
     if not clean_message:
         return {

@@ -6,7 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   UserCog, Mail, Phone, Building2, UserPlus, Users,
   CheckCircle2, AlertCircle, Search, X, Inbox, Award,
-  Edit, Trash2, Eye, Shield, Loader2, Save, UserCheck,
+  Edit, Trash2, Eye, Shield, Loader2, Save, UserCheck, ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,8 +31,18 @@ interface Toast {
 }
 
 const STAFF_ROLES = ["IT Support", "Maintenance", "Electrician", "Network Admin", "Cleaner", "Security"];
-const STAFF_DEPARTMENTS = ["Computer Lab", "Facilities", "Maintenance", "Administration", "Library", "Cafeteria"];
-
+const STAFF_DEPARTMENTS = [
+  "Computer Science (CS)",
+  "Artificial Intelligence (AI)",
+  "Data Science",
+  "Software Engineering",
+  "Information Technology (IT)",
+  "Electrical Engineering",
+  "Business Administration",
+  "Administration",
+  "Library",
+  "General"
+];
 const emptyForm = {
   name: "",
   role: "IT Support",
@@ -44,12 +54,11 @@ const emptyForm = {
 
 /* ============================================================
    PHONE VALIDATION HELPERS
-   Exactly 11 digits, starting with 03 (Pakistani mobile)
    ============================================================ */
 const PHONE_REGEX = /^03\d{9}$/;
 
 function validatePhone(value: string): string | null {
-  if (!value || value.trim() === "") return null; // optional
+  if (!value || value.trim() === "") return null;
   const digits = value.replace(/\D/g, "");
 
   if (digits.length !== 11) {
@@ -62,8 +71,83 @@ function validatePhone(value: string): string | null {
 }
 
 function sanitizePhoneInput(value: string): string {
-  // Only digits, max 11 chars
   return value.replace(/\D/g, "").slice(0, 11);
+}
+
+/* ============================================================
+   CUSTOM DROPDOWN (Theme Green)
+   ============================================================ */
+function CustomSelect({
+  value,
+  options,
+  onChange,
+  placeholder = "Select",
+}: {
+  value: string;
+  options: string[];
+  onChange: (val: string) => void;
+  placeholder?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={cn(
+          "w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-xl bg-white border-2 border-[#e2ebe6] outline-none transition-all",
+          isOpen ? "border-[#227736] ring-4 ring-[#227736]/10" : "hover:border-[#227736]/40"
+        )}
+      >
+        <span className="text-[#0f1d17]">{value || placeholder}</span>
+        <ChevronDown size={14} className={cn("text-[#5a6e63] transition-transform duration-200", isOpen && "rotate-180")} />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -5 }}
+            className="absolute z-50 w-full mt-1.5 bg-white border border-[#e2ebe6] rounded-xl shadow-xl overflow-hidden"
+          >
+            <ul className="max-h-56 overflow-y-auto py-1">
+              {options.map((opt) => (
+                <li
+                  key={opt}
+                  onClick={() => {
+                    onChange(opt);
+                    setIsOpen(false);
+                  }}
+                  className={cn(
+                    "px-3 py-2 text-sm cursor-pointer transition-colors flex items-center justify-between",
+                    value === opt
+                      ? "bg-[#eaf6ee] text-[#227736] font-bold"
+                      : "text-[#0f1d17] hover:bg-[#eaf6ee] hover:text-[#227736]"
+                  )}
+                >
+                  {opt}
+                  {value === opt && <CheckCircle2 size={14} className="text-[#227736]" />}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 export default function AdminStaff() {
@@ -86,7 +170,6 @@ export default function AdminStaff() {
   const [deleteTarget, setDeleteTarget] = useState<Staff | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // ✅ Toast ID via ref counter (Date.now() collision fix)
   const toastIdRef = useRef(0);
 
   const pushToast = (type: Toast["type"], message: string) => {
@@ -96,7 +179,6 @@ export default function AdminStaff() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200);
   };
 
-  // Fetch Staff from Backend
   useEffect(() => {
     const fetchStaff = async () => {
       try {
@@ -179,28 +261,12 @@ export default function AdminStaff() {
     setFormOpen(true);
   };
 
-  /* ============================================================
-     VALIDATION — phone now requires exactly 11 digits, 03 prefix
-     ============================================================ */
   const validate = () => {
     const e: Record<string, string> = {};
-
-    // Name
-    if (form.name.trim().length < 3) {
-      e.name = "Name must be at least 3 characters.";
-    }
-
-    // Email
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      e.email = "Enter a valid email address.";
-    }
-
-    // Phone — exactly 11 digits, starts with 03
+    if (form.name.trim().length < 3) e.name = "Name must be at least 3 characters.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Enter a valid email address.";
     const phoneError = validatePhone(form.phone);
-    if (phoneError) {
-      e.phone = phoneError;
-    }
-
+    if (phoneError) e.phone = phoneError;
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -217,9 +283,8 @@ export default function AdminStaff() {
         name: form.name.trim(),
         role: form.role,
         email: form.email.trim().toLowerCase(),
-        phone: form.phone ? form.phone.replace(/\D/g, "") : "", // strip any non-digit
+        phone: form.phone ? form.phone.replace(/\D/g, "") : "",
         department: form.department,
-        designation: form.role, // Backend expects 'designation' instead of 'role'
         is_active: form.is_active,
       };
 
@@ -437,7 +502,7 @@ export default function AdminStaff() {
                       setForm({ ...form, name: e.target.value });
                       if (errors.name) setErrors({ ...errors, name: "" });
                     }}
-                    placeholder="e.g., Safi Ullah"
+                    placeholder="e.g., John Doe"
                     className={cn(
                       "w-full px-3 py-2.5 border-2 border-[#e2ebe6] rounded-xl text-sm outline-none transition-all",
                       "focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10",
@@ -449,27 +514,23 @@ export default function AdminStaff() {
                   )}
                 </div>
 
-                {/* Role + Department */}
+                {/* Role + Department (Custom Dropdowns) */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Role <span className="text-[#dc3545]">*</span></label>
-                    <select
+                    <CustomSelect
                       value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value })}
-                      className="w-full px-3 py-2.5 border-2 border-[#e2ebe6] rounded-xl text-sm outline-none transition-all focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 cursor-pointer"
-                    >
-                      {STAFF_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                      options={STAFF_ROLES}
+                      onChange={(val) => setForm({ ...form, role: val })}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">Department <span className="text-[#dc3545]">*</span></label>
-                    <select
+                    <CustomSelect
                       value={form.department}
-                      onChange={(e) => setForm({ ...form, department: e.target.value })}
-                      className="w-full px-3 py-2.5 border-2 border-[#e2ebe6] rounded-xl text-sm outline-none transition-all focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10 cursor-pointer"
-                    >
-                      {STAFF_DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </select>
+                      options={STAFF_DEPARTMENTS}
+                      onChange={(val) => setForm({ ...form, department: val })}
+                    />
                   </div>
                 </div>
 
@@ -486,7 +547,7 @@ export default function AdminStaff() {
                       setForm({ ...form, email: e.target.value });
                       if (errors.email) setErrors({ ...errors, email: "" });
                     }}
-                    placeholder="e.g., safi.ullah@university.edu.pk"
+                    placeholder="e.g., staff.name@university.edu.pk"
                     className={cn(
                       "w-full px-3 py-2.5 border-2 border-[#e2ebe6] rounded-xl text-sm outline-none transition-all",
                       "focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10",
@@ -498,7 +559,7 @@ export default function AdminStaff() {
                   )}
                 </div>
 
-                {/* Phone — exactly 11 digits */}
+                {/* Phone */}
                 <div>
                   <label className="block text-xs font-bold text-[#0f1d17] mb-1.5">
                     Phone <span className="text-[#5a6e63] font-normal">(optional, 11 digits)</span>
@@ -513,7 +574,7 @@ export default function AdminStaff() {
                       setForm({ ...form, phone: cleaned });
                       if (errors.phone) setErrors({ ...errors, phone: "" });
                     }}
-                    placeholder="03001234567"
+                    placeholder="e.g., 03001234567"
                     className={cn(
                       "w-full px-3 py-2.5 border-2 border-[#e2ebe6] rounded-xl text-sm outline-none transition-all",
                       "focus:border-[#227736] focus:ring-4 focus:ring-[#227736]/10",

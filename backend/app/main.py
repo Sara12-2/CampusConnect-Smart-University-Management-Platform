@@ -21,6 +21,8 @@ from app.routers import (
     users,
 )
 
+from dotenv import load_dotenv
+load_dotenv()
 # ============================================================
 # LIFESPAN — runs on startup and shutdown
 # ============================================================

@@ -83,6 +83,10 @@ const priorityConfig = {
     label: "Normal",
     color: "bg-[#eaf6ee] text-[#227736] border-[#c8e6d1]",
   },
+  medium: {
+    label: "Medium",
+    color: "bg-[#eaf6ee] text-[#227736] border-[#c8e6d1]",
+  },
   high: {
     label: "High",
     color: "bg-[#fdf7ef] text-[#b86b0a] border-[#f4a228]/30",
@@ -186,7 +190,8 @@ export default function ComplaintsPage() {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) throw new Error("You must be logged in.");
 
-      const res = await fetch(`${API_URL}/api/complaints`, {
+      // ✅ Trailing slash added to avoid 307 redirect
+      const res = await fetch(`${API_URL}/api/complaints/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -196,6 +201,7 @@ export default function ComplaintsPage() {
           title: formData.title,
           description: formData.description,
           category: formData.category,
+          location: null,
           images: [],
         }),
       });
@@ -370,7 +376,12 @@ export default function ComplaintsPage() {
           <AnimatePresence mode="popLayout">
             {filtered.map((c, i) => {
               const s = statusConfig[c.status as StatusKey] || statusConfig.submitted;
-              const p = priorityConfig[((c as unknown as { priority?: string }).priority as keyof typeof priorityConfig | undefined) || "normal"];
+
+              // ✅ FIX: safe priority lookup with fallback + lowercase
+              const rawPriority = (c as unknown as { priority?: string }).priority;
+              const priorityKey = (rawPriority?.toLowerCase() ?? "normal") as keyof typeof priorityConfig;
+              const p = priorityConfig[priorityKey] ?? priorityConfig.normal;
+
               const cat = categoryConfig[c.category as keyof typeof categoryConfig] || categoryConfig.other;
               const CatIcon = cat.icon;
               const ticketId = `TKT-${String(c.id).padStart(4, "0")}`;
