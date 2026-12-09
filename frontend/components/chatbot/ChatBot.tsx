@@ -1290,12 +1290,12 @@ export default function ChatBot() {
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
             onClick={() => setOpen(true)}
-            style={{ position: "fixed", bottom: "24px", right: "24px", zIndex: 99999 }}
-            className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white shadow-[0_10px_30px_-5px_rgba(34,119,54,0.4)] flex items-center justify-center hover:bg-[#f8faf9] transition-colors duration-300 border border-[#e2ebe6] pointer-events-auto"
+            style={{ zIndex: 99999 }}
+            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full bg-white shadow-[0_10px_30px_-5px_rgba(34,119,54,0.4)] flex items-center justify-center hover:bg-[#f8faf9] transition-colors duration-300 border border-[#e2ebe6] pointer-events-auto cursor-pointer"
             aria-label="Open CampusConnect AI Assistant"
             title="Open CampusConnect AI Assistant"
           >
-            <BotMascot size={60} />
+            <BotMascot size={54} />
           </motion.button>
         )}
       </AnimatePresence>
@@ -1309,13 +1309,10 @@ export default function ChatBot() {
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
             style={{
-              position: "fixed",
-              bottom: "24px",
-              right: "24px",
               zIndex: 99999,
-              height: minimized ? "64px" : "min(595px, calc(100vh - 48px))",
+              height: minimized ? "60px" : "min(595px, calc(100dvh - 24px))",
             }}
-            className="w-[94vw] sm:w-[415px] rounded-3xl bg-white shadow-2xl border border-[#e2ebe6] flex flex-col overflow-hidden pointer-events-auto"
+            className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[415px] max-w-full rounded-2xl sm:rounded-3xl bg-white shadow-2xl border border-[#e2ebe6] flex flex-col overflow-hidden pointer-events-auto"
           >
             {/* TOAST */}
             <AnimatePresence>
@@ -1540,11 +1537,11 @@ export default function ChatBot() {
             </AnimatePresence>
 
             {/* HEADER */}
-            <div className="bg-gradient-to-r from-[#227736] to-[#1c6430] text-white p-3.5 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="bg-gradient-to-r from-[#227736] to-[#1c6430] text-white p-3 sm:p-3.5 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25 overflow-hidden p-1">
-                    <UniLogo size={28} />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25 overflow-hidden p-1">
+                    <UniLogo size={26} />
                   </div>
                   <span
                     className={cn(
@@ -1554,8 +1551,8 @@ export default function ChatBot() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-sm tracking-tight text-white whitespace-nowrap">CampusConnect AI</p>
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <p className="font-bold text-[13px] sm:text-sm tracking-tight text-white whitespace-nowrap">CampusConnect AI</p>
                     {backendOnline ? (
                       <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 border border-emerald-400/35 tracking-wider flex items-center gap-1 shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
@@ -1591,14 +1588,14 @@ export default function ChatBot() {
 
             {!minimized && (
               <>
-                <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#f8faf9] relative">
+                <div className="flex-1 overflow-y-auto p-2.5 sm:p-3.5 space-y-3 bg-[#f8faf9] relative">
                   {messages.length === 0 ? (
-                    <div className="flex flex-col h-full justify-center items-center text-center space-y-5 py-4">
-                      <div className="relative w-32 h-32 flex items-center justify-center mx-auto">
-                        <BotMascot size={132} />
+                    <div className="flex flex-col h-full justify-center items-center text-center space-y-4 sm:space-y-5 py-3 sm:py-4">
+                      <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center mx-auto">
+                        <BotMascot size={120} />
                       </div>
                       <div className="px-2">
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-[#0f1d17] tracking-tight leading-tight">
+                        <h3 className="text-lg sm:text-2xl font-extrabold text-[#0f1d17] tracking-tight leading-tight">
                           {getTimeBasedGreeting(greetingHour)},{" "}
                           <span className="text-[#227736]">{userFirstName}!</span>
                         </h3>
@@ -1608,23 +1605,23 @@ export default function ChatBot() {
                             <span>{userSubtitle}</span>
                           </div>
                         )}
-                        <p className="text-xs text-[#5a6e63] mt-2 px-3 leading-relaxed font-medium">
+                        <p className="text-xs text-[#5a6e63] mt-1.5 sm:mt-2 px-2 sm:px-3 leading-relaxed font-medium">
                           {WELCOME_QUOTES[welcomeQuoteIdx % WELCOME_QUOTES.length]}
                         </p>
                       </div>
-                      <div className="w-full grid grid-cols-4 gap-1.5 px-1 mt-1">
+                      <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-1.5 px-1 mt-1">
                         {SUGGESTION_CARDS.map((card) => {
                           const Icon = card.icon;
                           return (
                             <button
                               key={card.title}
                               onClick={() => void handleSend(card.prompt)}
-                              className="flex flex-col items-center text-center p-2 rounded-xl bg-white border border-[#e2ebe6] hover:border-[#227736] hover:shadow-md hover:shadow-[#227736]/5 transition-all duration-200 group cursor-pointer"
+                              className="flex flex-col items-center text-center p-2.5 sm:p-2 rounded-xl bg-white border border-[#e2ebe6] hover:border-[#227736] hover:shadow-md hover:shadow-[#227736]/5 transition-all duration-200 group cursor-pointer"
                             >
-                              <div className="w-6 h-6 rounded-md bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-1.5 group-hover:bg-[#227736] group-hover:border-[#227736] transition-colors shrink-0">
-                                <Icon size={12} className="text-[#227736] group-hover:text-white transition-colors" />
+                              <div className="w-7 h-7 sm:w-6 sm:h-6 rounded-md bg-[#eaf6ee] border border-[#c8e6d1] flex items-center justify-center mb-1.5 group-hover:bg-[#227736] group-hover:border-[#227736] transition-colors shrink-0">
+                                <Icon size={13} className="text-[#227736] group-hover:text-white transition-colors" />
                               </div>
-                              <p className="text-[10px] font-bold text-[#0f1d17] group-hover:text-[#227736] transition-colors leading-tight">{card.title}</p>
+                              <p className="text-[11px] sm:text-[10px] font-bold text-[#0f1d17] group-hover:text-[#227736] transition-colors leading-tight">{card.title}</p>
                             </button>
                           );
                         })}
@@ -1672,7 +1669,7 @@ export default function ChatBot() {
 
                             <div
                               className={cn(
-                                "max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed",
+                                "max-w-[88%] sm:max-w-[85%] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed break-words",
                                 msg.role === "user"
                                   ? "bg-[#227736] text-white rounded-br-md shadow-sm whitespace-pre-line"
                                   : msg.mode === "error"
@@ -1929,44 +1926,44 @@ export default function ChatBot() {
                     )}
                   </AnimatePresence>
 
-                  <div className="flex items-end gap-2 w-full">
+                  <div className="flex items-end gap-1.5 sm:gap-2 w-full">
                     <textarea
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder="Ask CampusConnect..."
                       rows={1}
-                      className="flex-1 min-w-0 resize-none rounded-2xl border border-[#e2ebe6] bg-[#f8faf9] px-3.5 py-2.5 text-xs sm:text-sm outline-none text-[#0f1d17] focus:border-[#227736] focus:bg-white focus:ring-2 focus:ring-[#227736]/15 transition-all placeholder:text-[#5a6e63] max-h-24 mb-0.5"
-                      style={{ minHeight: 40 }}
+                      className="flex-1 min-w-0 resize-none rounded-2xl border border-[#e2ebe6] bg-[#f8faf9] px-3 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm outline-none text-[#0f1d17] focus:border-[#227736] focus:bg-white focus:ring-2 focus:ring-[#227736]/15 transition-all placeholder:text-[#5a6e63] max-h-24 mb-0.5"
+                      style={{ minHeight: 38 }}
                     />
-                    <div className="flex items-center gap-1.5 shrink-0 pb-0.5">
-                      <button type="button" onClick={startVoiceTalk} className={cn("w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 active:scale-95 shadow-xs cursor-pointer", isVoiceTalking ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300 shadow-md shadow-red-500/30" : "bg-[#eaf6ee] text-[#227736] hover:bg-[#d8eedf] border border-[#c8e6d1]")} title={isVoiceTalking ? "Voice Talk active: Click to stop" : "Voice Talk: Tap to speak"} aria-label="Voice talk">
-                        {isVoiceTalking ? <MicOff size={16} /> : <Mic size={16} />}
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 pb-0.5">
+                      <button type="button" onClick={startVoiceTalk} className={cn("w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all shrink-0 active:scale-95 shadow-xs cursor-pointer", isVoiceTalking ? "bg-red-500 text-white animate-pulse ring-2 ring-red-300 shadow-md shadow-red-500/30" : "bg-[#eaf6ee] text-[#227736] hover:bg-[#d8eedf] border border-[#c8e6d1]")} title={isVoiceTalking ? "Voice Talk active: Click to stop" : "Voice Talk: Tap to speak"} aria-label="Voice talk">
+                        {isVoiceTalking ? <MicOff size={15} /> : <Mic size={15} />}
                       </button>
                       {isGenerating ? (
                         <button
                           type="button"
                           onClick={() => stopActiveGeneration(false)}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-all shrink-0 active:scale-95 cursor-pointer"
+                          className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-md transition-all shrink-0 active:scale-95 cursor-pointer"
                           aria-label="Stop generating"
                           title="Stop generating"
                         >
-                          <Square size={14} className="fill-white" />
+                          <Square size={13} className="fill-white" />
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => void handleSend()}
                           disabled={!input.trim()}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#227736] hover:bg-[#1c6430] text-white flex items-center justify-center shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0 active:scale-95 cursor-pointer"
+                          className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#227736] hover:bg-[#1c6430] text-white flex items-center justify-center shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0 active:scale-95 cursor-pointer"
                           aria-label="Send message"
                           title="Send message (Enter)"
                         >
-                          <Send size={16} />
+                          <Send size={15} />
                         </button>
                       )}
-                      <button type="button" onClick={() => setShowMenu((m) => !m)} className={cn("w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#E67E22] hover:bg-[#d35400] text-white flex items-center justify-center shadow-md shrink-0 transition-transform active:scale-95 cursor-pointer", showMenu && "ring-2 ring-orange-300 scale-105")} title="Menu" aria-label="More options">
-                        <MoreVertical size={18} />
+                      <button type="button" onClick={() => setShowMenu((m) => !m)} className={cn("w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#E67E22] hover:bg-[#d35400] text-white flex items-center justify-center shadow-md shrink-0 transition-transform active:scale-95 cursor-pointer", showMenu && "ring-2 ring-orange-300 scale-105")} title="Menu" aria-label="More options">
+                        <MoreVertical size={16} />
                       </button>
                     </div>
                   </div>
