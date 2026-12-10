@@ -244,12 +244,12 @@ const SUGGESTION_CARDS = [
 ];
 
 const HELP_TOPICS = [
-  { title: "Midterm & Final Examination Schedules", desc: "Midterms commence Oct 20; Finals begin Jan 10. Student ID card mandatory.", prompt: "What is the examination schedule and rules?" },
-  { title: "Merit & Need-Based Scholarships", desc: "Merit requires 3.50 CGPA. Need-based requires 2.50 CGPA. Deadline: Oct 15.", prompt: "Tell me about scholarship eligibility and application deadlines" },
-  { title: "How to Submit Wi-Fi or Electricity Complaints", desc: "Lodge issues through student dashboard and track administrative redressal.", prompt: "How do I submit and track a complaint?" },
-  { title: "Lost & Found Reporting and Ownership Claims", desc: "Report misplaced belongings or claim verified found campus property.", prompt: "How do I report or claim a lost item?" },
-  { title: "Campus Office Hours & Administration Contacts", desc: "Monday-Friday 9:00 AM - 4:00 PM. Emergency and departmental helplines.", prompt: "What are university office timings and helpline numbers?" },
-  { title: "Attendance Rules & Code of Conduct", desc: "Minimum 75% attendance rule and campus discipline policy.", prompt: "What are attendance rules and campus conduct policies?" },
+  { title: "Midterm & Final Examination Schedules", desc: "Midterms commence Oct 20; Finals begin Jan 10. Student ID card mandatory.", prompt: "What are the midterm and final examination schedules and rules?" },
+  { title: "Merit & Need-Based Scholarships", desc: "Merit requires 3.50 CGPA. Need-based requires 2.50 CGPA. Deadline: Oct 15.", prompt: "Tell me about merit and need-based scholarship eligibility and deadlines" },
+  { title: "How to Submit Wi-Fi or Electricity Complaints", desc: "Lodge issues through student dashboard and track administrative redressal.", prompt: "How do I submit and track Wi-Fi or electricity complaints?" },
+  { title: "Lost & Found Reporting and Ownership Claims", desc: "Report misplaced belongings or claim verified found campus property.", prompt: "How do I report a lost item or claim a found item?" },
+  { title: "Campus Office Hours & Administration Contacts", desc: "Monday-Friday 9:00 AM - 4:00 PM. Emergency and departmental helplines.", prompt: "What are campus office hours and administration contact numbers?" },
+  { title: "Attendance Rules & Code of Conduct", desc: "Minimum 75% attendance rule and campus discipline policy.", prompt: "What are the attendance rules and student code of conduct policies?" },
 ];
 
 /* ============================================================
