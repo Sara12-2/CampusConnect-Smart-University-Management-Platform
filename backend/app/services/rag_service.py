@@ -247,9 +247,10 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(guide_sch.get("title", "Guide 6: How to Apply for Merit and Need-Based Scholarships")))
         return docs[:2], sources[:2]
 
-    # 3. Exam Schedule
+    # 3. Exam Schedule & Grading
     is_exam = any(kw in clean_words for kw in [
-        "exam", "exams", "midterm", "datesheet", "paper", "papers", "commence"
+        "exam", "exams", "midterm", "midterms", "finals", "datesheet",
+        "paper", "papers", "commence", "grading", "cgpa", "weightage", "graduation"
     ]) or "mid-term" in clean or "date sheet" in clean or "final exam" in clean or "exam schedule" in clean or "exam date" in clean
     if is_exam:
         docs = []
@@ -315,10 +316,16 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
             sources.append(sanitize_source_title(policy_lf.get("title", "Policy 7: Lost and Found Property Policy")))
         return docs[:2], sources[:2]
 
-    # 6. Lost & Found: Reporting
-    is_lost_report = any(kw in clean_words for kw in [
-        "lost", "wallet", "keys", "bottle", "phone"
-    ]) or "lost item" in clean or "report lost" in clean or "report item" in clean
+    # 6. Lost & Found: Reporting (avoid hijacking "phone number" contact queries)
+    is_lost_report = (
+        any(kw in clean_words for kw in ["lost", "wallet", "keys", "bottle", "valuables"])
+        or ("phone" in clean_words and "phone number" not in clean and "contact" not in clean_words and "helpline" not in clean_words)
+        or "lost item" in clean
+        or "found item" in clean
+        or "found valuables" in clean
+        or "report lost" in clean
+        or "report item" in clean
+    )
     if is_lost_report:
         docs = []
         sources = []
@@ -434,13 +441,14 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     if is_discipline:
         docs = []
         sources = []
-        if "policy_03" in policies:
+        policy_cond = find_policy("conduct") or policies.get("policy_03")
+        if policy_cond:
             docs.append({
-                "id": "policy_03",
-                "document": policies["policy_03"]["document"],
-                "metadata": {"title": "Policy 3: Student Code of Conduct and Campus Discipline"},
+                "id": policy_cond.get("id", "policy_03"),
+                "document": policy_cond["document"],
+                "metadata": {"title": sanitize_source_title(policy_cond.get("title", "Policy 3: Student Code of Conduct and Campus Discipline"))},
             })
-            sources.append("Policy 3: Student Code of Conduct and Campus Discipline")
+            sources.append(sanitize_source_title(policy_cond.get("title", "Policy 3: Student Code of Conduct and Campus Discipline")))
         return docs, sources
 
     # 12. Office Timings
@@ -450,13 +458,14 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     if is_timings:
         docs = []
         sources = []
-        if "guide_08" in guides:
+        guide_time = find_guide("office timings") or guides.get("guide_08")
+        if guide_time:
             docs.append({
-                "id": "guide_08",
-                "document": guides["guide_08"]["document"],
-                "metadata": {"title": "Guide 8: University Office Timings and Administration Contact Info"},
+                "id": guide_time.get("id", "guide_08"),
+                "document": guide_time["document"],
+                "metadata": {"title": sanitize_source_title(guide_time.get("title", "Guide 8: University Office Timings and Administration Contact Info"))},
             })
-            sources.append("Guide 8: University Office Timings and Administration Contact Info")
+            sources.append(sanitize_source_title(guide_time.get("title", "Guide 8: University Office Timings and Administration Contact Info")))
         return docs, sources
 
     # 13. Contacts & Helplines
@@ -466,13 +475,14 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     if is_contacts:
         docs = []
         sources = []
-        if "guide_10" in guides:
+        guide_ct = find_guide("helplines") or find_guide("contact numbers") or guides.get("guide_09") or guides.get("guide_10")
+        if guide_ct:
             docs.append({
-                "id": "guide_10",
-                "document": guides["guide_10"]["document"],
-                "metadata": {"title": "Guide 10: Departmental Contact Numbers, Helplines, and Emergency Numbers"},
+                "id": guide_ct.get("id", "guide_10"),
+                "document": guide_ct["document"],
+                "metadata": {"title": sanitize_source_title(guide_ct.get("title", "Guide 10: Departmental Contact Numbers, Helplines, and Emergency Numbers"))},
             })
-            sources.append("Guide 10: Departmental Contact Numbers, Helplines, and Emergency Numbers")
+            sources.append(sanitize_source_title(guide_ct.get("title", "Guide 10: Departmental Contact Numbers, Helplines, and Emergency Numbers")))
         return docs, sources
 
     # 14. Profile
@@ -482,16 +492,17 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
     if is_profile:
         docs = []
         sources = []
-        if "guide_05" in guides:
+        guide_prof = find_guide("profile") or guides.get("guide_05")
+        if guide_prof:
             docs.append({
-                "id": "guide_05",
-                "document": guides["guide_05"]["document"],
-                "metadata": {"title": "Guide 5: How to Update Your Profile and Account Settings"},
+                "id": guide_prof.get("id", "guide_05"),
+                "document": guide_prof["document"],
+                "metadata": {"title": sanitize_source_title(guide_prof.get("title", "Guide 5: How to Update Your Profile and Account Settings"))},
             })
-            sources.append("Guide 5: How to Update Your Profile and Account Settings")
+            sources.append(sanitize_source_title(guide_prof.get("title", "Guide 5: How to Update Your Profile and Account Settings")))
         return docs, sources
 
-    # 15. Cleanliness
+    # 15. Cleanliness (falls back to ChromaDB vector search if notices.txt is absent)
     is_cleanliness = any(kw in clean_words for kw in [
         "cleanliness", "plantation"
     ]) or "tree plantation" in clean or "green campus" in clean
@@ -503,7 +514,7 @@ def _resolve_topic_documents(clean_message: str) -> Optional[Tuple[List[Dict[str
                     "document": notice["text"],
                     "metadata": {"title": notice["title"]},
                 }], [notice["title"]]
-        return [], []
+        return None
 
     # 16. Plagiarism
     is_plagiarism = any(kw in clean_words for kw in [
@@ -725,7 +736,7 @@ def process_chat(
 
         for doc in retrieved_docs:
             dist = doc.get("distance", 1.0)
-            if dist <= 0.45:
+            if dist <= 0.82:
                 raw_title = (
                     doc.get("metadata", {}).get("title")
                     or doc.get("metadata", {}).get("source")

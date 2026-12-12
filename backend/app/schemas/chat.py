@@ -3,20 +3,21 @@ from pydantic import BaseModel, Field
 
 
 class ChatHistoryItem(BaseModel):
-    role: str = Field(..., description="Role of the sender: 'user' or 'assistant'/'bot'")
-    content: str = Field(..., description="Message text")
+    role: str = Field(..., max_length=20, description="Role of the sender: 'user' or 'assistant'/'bot'")
+    content: str = Field(..., max_length=2000, description="Message text")
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, description="User's query or message")
+    message: str = Field(..., min_length=1, max_length=1000, description="User's query or message (1-1000 characters)")
     use_rag: bool = Field(default=True, description="Enable Retrieval-Augmented Generation")
     language: str = Field(
         default="auto",
-        description="Preferred response language: 'en', 'roman_urdu', or 'auto'",
+        description="Preferred response language: 'en' (strictly English enforced)",
     )
     history: Optional[List[ChatHistoryItem]] = Field(
         default=None,
-        description="Optional prior conversation turns for multi-turn dialogue context",
+        max_length=20,
+        description="Optional prior conversation turns (up to 20 items) for multi-turn dialogue context",
     )
 
 
