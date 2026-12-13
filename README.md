@@ -8,16 +8,16 @@
 ---
 
 ## 📋 Table of Contents
-- [Problem Statement & Solution](#-problem-statement--solution)
-- [Key Features](#-key-features)
-- [System Architecture & RAG Pipeline](#-system-architecture--rag-pipeline)
-- [Database Schema](#-database-schema)
-- [Technology Stack](#-technology-stack)
-- [Getting Started](#-getting-started)
-- [API Endpoints](#-api-endpoints)
-- [Security & Validation](#-security--validation)
-- [Future Enhancements](#-future-enhancements)
-- [Project Team & Supervisor](#-project-team--supervisor)
+- [Problem Statement & Solution]
+- [Key Features]
+- [System Architecture & RAG Pipeline]
+- [Database Schema]
+- [Technology Stack]
+- [Getting Started]
+- [API Endpoints]
+- [Security & Validation]
+- [Future Enhancements]
+- [Project Team & Supervisor]
 
 ---
 
