@@ -1,0 +1,72 @@
+frontend/
+│
+├── .env.example
+├── .env.local                     ← gitignore mein hona chahiye
+├── .gitignore
+├── AGENTS.md
+├── CLAUDE.md
+├── eslint.config.mjs
+├── next-env.d.ts
+├── next.config.ts
+├── package.json
+├── package-lock.json
+├── postcss.config.mjs
+├── README.md
+├── tsconfig.json
+│
+├── app/                           ← Next.js App Router (source)
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── globals.css
+│   │
+│   ├── about/page.tsx
+│   ├── contact/page.tsx
+│   ├── login/page.tsx
+│   ├── register/page.tsx
+│   ├── privacy/page.tsx
+│   ├── services/page.tsx
+│   ├── terms/page.tsx
+│   │
+│   ├── admin/
+│   │   ├── page.tsx
+│   │   ├── claims/page.tsx
+│   │   ├── complaints/page.tsx
+│   │   ├── complaints/[id]/page.tsx
+│   │   ├── lost-found/page.tsx
+│   │   ├── notices/page.tsx
+│   │   ├── notices/new/page.tsx
+│   │   ├── profile/page.tsx
+│   │   ├── settings/page.tsx
+│   │   ├── staff/page.tsx
+│   │   └── users/page.tsx
+│   │
+│   ├── student/
+│   │   ├── page.tsx
+│   │   ├── claims/page.tsx
+│   │   ├── complaints/page.tsx
+│   │   ├── complaints/new/page.tsx
+│   │   ├── complaints/[id]/page.tsx
+│   │   ├── lost-found/page.tsx
+│   │   ├── lost-found/report/page.tsx
+│   │   ├── lost-found/[id]/page.tsx
+│   │   ├── notices/page.tsx
+│   │   ├── notices/[id]/page.tsx
+│   │   ├── notifications/page.tsx
+│   │   └── profile/page.tsx
+│   │
+│   └── api/chat/                  ← API proxy layer (report ka claim)
+│       ├── route.ts
+│       ├── status/route.ts
+│       └── test/route.ts
+│
+├── components/                    ← (naam guess — confirm karein)
+│   └── ...
+│
+├── lib/                           ← (naam guess — confirm karein)
+│   └── ...
+│
+├── public/
+│   └── ...
+│
+└── types/                         ← (naam guess — confirm karein)
+    └── ...

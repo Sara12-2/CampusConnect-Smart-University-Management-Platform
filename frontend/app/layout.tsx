@@ -1,11 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next"; /* import types of Next js */
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import ChatBot from "@/components/chatbot/ChatBot";
 
-/* ============================================================
-   FONT — Plus Jakarta Sans
-   ============================================================ */
+  //FONT — Plus Jakarta Sans
+   
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",

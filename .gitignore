@@ -34,3 +34,6 @@ powershell.cmd
 *.tsbuildinfo
 *_backup.txt 
 chatbot_conflicted.txt 
+# Allow example files
+!.env.example
+!*.env.example
