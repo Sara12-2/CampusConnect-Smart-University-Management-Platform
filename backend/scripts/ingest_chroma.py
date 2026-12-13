@@ -136,35 +136,117 @@ def load_notices() -> List[Dict[str, Any]]:
     return docs
 
 
+def load_university_info() -> List[Dict[str, Any]]:
+    """Load structured reference data from university_info.json into 4 focused chunks."""
+    info_path = DATA_DIR / "university_info.json"
+    if not info_path.exists():
+        return []
+    with open(info_path, "r", encoding="utf-8") as f:
+        info = json.load(f)
+
+    docs: List[Dict[str, Any]] = []
+
+    departments = info.get("departments", [])
+    if departments:
+        docs.append({
+            "id": "uni_info_departments",
+            "text": (
+                f"{info.get('university_name', 'CampusConnect University')} Academic Departments:\n"
+                + "\n".join(f"- {dept}" for dept in departments)
+            ),
+            "metadata": {
+                "source": "university_info.json",
+                "title": "University Reference: Academic Departments",
+                "category": "departments",
+            },
+        })
+
+    facilities = info.get("facilities", {})
+    if facilities:
+        fac_lines = [f"- {k.replace('_', ' ').title()}: {v}" for k, v in facilities.items()]
+        docs.append({
+            "id": "uni_info_facilities",
+            "text": "Campus Facilities and Operating Hours:\n" + "\n".join(fac_lines),
+            "metadata": {
+                "source": "university_info.json",
+                "title": "University Reference: Campus Facilities and Timings",
+                "category": "facilities",
+            },
+        })
+
+    calendar = info.get("academic_calendar", {}).get("fall_semester", {})
+    if calendar:
+        cal_lines = [f"- {k.replace('_', ' ').title()}: {v}" for k, v in calendar.items()]
+        docs.append({
+            "id": "uni_info_calendar",
+            "text": "Fall Semester Academic Calendar:\n" + "\n".join(cal_lines),
+            "metadata": {
+                "source": "university_info.json",
+                "title": "University Reference: Fall Semester Academic Calendar",
+                "category": "calendar",
+            },
+        })
+
+    office_hours = info.get("office_hours", {})
+    contacts = info.get("contacts", {})
+    if office_hours or contacts:
+        oh_lines = [f"- {k.replace('_', ' ').title()}: {v}" for k, v in office_hours.items()]
+        ct_lines = []
+        for office, details in contacts.items():
+            if isinstance(details, dict):
+                ct_lines.append(
+                    f"- {office.replace('_', ' ').title()}: Phone {details.get('phone', '')}, "
+                    f"Email {details.get('email', '')}, Location {details.get('location', '')}"
+                )
+        docs.append({
+            "id": "uni_info_contacts",
+            "text": (
+                "Official University Office Hours and Departmental Contacts:\n"
+                + "\n".join(oh_lines + ct_lines)
+            ),
+            "metadata": {
+                "source": "university_info.json",
+                "title": "University Reference: Office Hours and Contact Directory",
+                "category": "contacts",
+            },
+        })
+
+    return docs
+
+
 def run_ingestion() -> None:
     """Executes the knowledge ingestion pipeline into ChromaDB."""
-    print("🚀 Starting ingestion...")
+    print("Starting ChromaDB knowledge ingestion...")
 
     # Clear old vector collection
     vector_store.clear_collection()
-    print("✅ Cleared old collection")
+    print("Cleared old collection")
 
-    # Load 10 FAQs
+    # Load FAQs
     faqs = load_faqs()
-    print(f"✅ Loaded {len(faqs)} FAQs")
+    print(f"Loaded {len(faqs)} FAQs")
 
     # Load policy chunks
     policies = load_policies()
-    print("✅ Loaded policy chunks")
+    print(f"Loaded {len(policies)} policy chunks")
 
     # Load guide chunks
     guides = load_guides()
-    print("✅ Loaded guide chunks")
+    print(f"Loaded {len(guides)} guide chunks")
 
     # Load 3 notices
     notices = load_notices()
-    print(f"✅ Loaded {len(notices)} notices")
+    print(f"Loaded {len(notices)} notices")
+
+    # Load structured university_info.json chunks
+    uni_info = load_university_info()
+    print(f"Loaded {len(uni_info)} university reference chunks")
 
     # Aggregate all items
-    all_items = faqs + policies + guides + notices
+    all_items = faqs + policies + guides + notices + uni_info
     total_count = len(all_items)
 
-    print("🧠 Generating embeddings...")
+    print("Generating 768-dim local embeddings...")
     texts = [item["text"] for item in all_items]
     embeddings = embedding_service.get_embeddings(texts)
 
@@ -187,7 +269,7 @@ def run_ingestion() -> None:
         if not sqlite_file.exists():
             sqlite_file.touch()
 
-    print(f"✅ Total {total_count} documents ingested")
+    print(f"Total {total_count} documents ingested")
 
 
 if __name__ == "__main__":

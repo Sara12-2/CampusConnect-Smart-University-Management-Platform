@@ -1049,7 +1049,11 @@ export default function ChatBot() {
 
     const controller = new AbortController();
     activeAbortRef.current = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 35000);
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15000);
 
     try {
       let reply = "";
@@ -1088,12 +1092,12 @@ export default function ChatBot() {
           backendSuccess = true;
         }
       } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") throw err;
+        if (err instanceof DOMException && err.name === "AbortError" && !timedOut) throw err;
       }
 
       if (generationIdRef.current !== currentGenId) return;
 
-      if (!backendSuccess) {
+      if (!backendSuccess && !timedOut) {
         try {
           const nextRes = await fetch("/api/chat", {
             method: "POST",
@@ -1116,7 +1120,7 @@ export default function ChatBot() {
             topicKey = inferTopicFromText(content, sources);
           }
         } catch (err: unknown) {
-          if (err instanceof DOMException && err.name === "AbortError") throw err;
+          if (err instanceof DOMException && err.name === "AbortError" && !timedOut) throw err;
         }
       }
 
