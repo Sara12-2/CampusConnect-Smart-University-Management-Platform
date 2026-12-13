@@ -30,7 +30,7 @@ load_dotenv()
 async def lifespan(app: FastAPI):
     # ---- Startup ----
     print("=" * 60)
-    print(f"🚀 Starting {settings.app_name} v{settings.app_version}")
+    print(f" Starting {settings.app_name} v{settings.app_version}")
     print(f"   Debug mode: {settings.debug}")
     print(f"   Database: {settings.database_url.split('@')[-1]}")
     print("=" * 60)
@@ -39,23 +39,23 @@ async def lifespan(app: FastAPI):
     try:
         init_db()
     except Exception as e:
-        print(f"❌ Database init failed: {e}")
+        print(f" Database init failed: {e}")
         print("   Check DATABASE_URL in .env and ensure the database exists.")
         raise
 
     # Ensure upload dir exists
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-    print(f"✅ Upload directory ready: {settings.upload_dir}")
+    print(f" Upload directory ready: {settings.upload_dir}")
 
     print("=" * 60)
-    print(f"✅ API ready at http://127.0.0.1:8000")
-    print(f"✅ Docs at http://127.0.0.1:8000/docs")
+    print(f" API ready at http://127.0.0.1:8000")
+    print(f" Docs at http://127.0.0.1:8000/docs")
     print("=" * 60)
 
     yield
 
     # ---- Shutdown ----
-    print("👋 Shutting down CampusConnect API")
+    print(" Shutting down CampusConnect API")
 
 
 # ============================================================

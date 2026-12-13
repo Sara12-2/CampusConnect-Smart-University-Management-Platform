@@ -5,7 +5,7 @@ from typing import List
 import json
 
 from app.database import get_db
-# 👇 Circular import se bachne ke liye direct file se import karein
+#  Circular import se bachne ke liye direct file se import karein
 from app.models.complaint import Complaint
 from app.models.user import User
 from app.models.staff import Staff

@@ -18,7 +18,7 @@ class LostFound(Base):
     status = Column(String(20), default="open", nullable=False, index=True)
     image_url = Column(String(500), nullable=True)
 
-    # ✅ NAYI FIELDS (AI Claim ke liye)
+    #  NAYI FIELDS (AI Claim ke liye)
     claim_description = Column(Text, nullable=True) # Student ka proof
     is_ai_approved = Column(Boolean, default=False) # Kya AI ne strong mana?
 
